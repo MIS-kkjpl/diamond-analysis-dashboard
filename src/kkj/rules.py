@@ -63,7 +63,8 @@ RULES = [
     Rule("ct_band_edges", "Demand", "Diamond weight band edges", [0.1, 0.25, 0.5, 1.0, 2.0], "ct",
          "Diamond weight boundaries between carat bands.", "list"),
     Rule("no_buy_groups", "Demand", "Never suggest buying", ["Broken Dia Jew", "Customer Diamond"], "",
-         "Item groups that don't come from suppliers (customers' broken or own pieces): no reorder or "
+         "Item groups that don't come from suppliers (parts of a bigger piece broken up to sell one by one, "
+         "customers' own pieces): no reorder or "
          "pause-buying suggestions for them.", "list",
          choices=("Diamond Jewellery", "D Kundan Jewellery", "LOOSE DIAMOND", "MRP DIAMOND", "Broken Dia Jew",
                   "Customer Diamond")),
@@ -201,6 +202,13 @@ RULES = [
     Rule("ideal_band_pct", "Ideal stock", "Leave stock as it is when within", 20.0, "% of the ideal",
          "Small differences are not worth acting on. A change also has to be at least the smallest change worth "
          "recommending (above).", min=0, max=100),
+    # ── stock movement (kkj.metrics.movement): weighted demand for days of stock and the reorder point ──
+    Rule("wd_w3", "Stock movement", "Weighted demand: weight of the last 3 months", 50.0, "%",
+         "Weighted demand a month = this × sold in 3 months ÷ 3 + the 6-month weight × sold in 6 months ÷ 6 + the "
+         "12-month weight × sold in 12 months ÷ 12. The three weights are scaled to add up to 100. It drives days "
+         "of stock and the reorder point on Stock movement; ideal stock is unchanged.", min=0, max=100),
+    Rule("wd_w6", "Stock movement", "Weighted demand: weight of the last 6 months", 30.0, "%", "", min=0, max=100),
+    Rule("wd_w12", "Stock movement", "Weighted demand: weight of the last 12 months", 20.0, "%", "", min=0, max=100),
     # ── seasonality (kkj.metrics.seasonality) ──
     Rule("turn_seasonal_adjust", "Seasonality", "Adjust stock turn for the season", True, "",
          "A 3-month window over Diwali holds far more than a quarter of the year's sales. When on, each window's "

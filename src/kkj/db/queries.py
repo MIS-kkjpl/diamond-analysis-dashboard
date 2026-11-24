@@ -147,23 +147,27 @@ def brick_sales(conn, date_from):
     line only when there is no match. Legacy sale lines often lack the diamond weight.
     """
     df = read(conn, f"""
-        WITH label_set AS ({LABEL_SET}),
+        WITH line AS (
+            SELECT v.*, coalesce(v.barcode, o.barcode) AS label_barcode
+            FROM sales.v_sales_line v
+            LEFT JOIN sales.v_sales_line o ON v.pcs < 0 AND o.bill_no = v.orig_bill_no
+                 AND o.inventory_ref_code = v.inventory_ref_code AND o.pcs > 0
+            WHERE v.sale_date >= :d AND {own_goods('v')}),
+        sold_barcodes AS (SELECT DISTINCT label_barcode AS barcode FROM line WHERE label_barcode IS NOT NULL),
+        -- only the sold pieces' labels are looked up (the same result as over every label, much quicker)
+        label_set AS (SELECT * FROM ({LABEL_SET}) z WHERE barcode IN (SELECT barcode FROM sold_barcodes)),
         label AS (
             SELECT DISTINCT ON (barcode) barcode, set_item_barcode, item_class_group, purity, item_name, category,
                    sub_category, dia_wt, gross_wt
             FROM (SELECT snapshot_date, barcode, set_item_barcode, item_class_group, purity, item_name, category,
                          sub_category, dia_wt, gross_wt FROM erp.stock_snapshot
+                  WHERE barcode IN (SELECT barcode FROM sold_barcodes)
                   UNION ALL
                   SELECT snapshot_date, barcode, set_item_barcode, item_class_group, purity, item_name, category,
-                         sub_category, dia_wt, gross_wt FROM stock_hist.snapshot) s
+                         sub_category, dia_wt, gross_wt FROM stock_hist.snapshot
+                  WHERE barcode IN (SELECT barcode FROM sold_barcodes)) s
             WHERE barcode IS NOT NULL
-            ORDER BY barcode, snapshot_date DESC),
-        line AS (
-            SELECT v.*, coalesce(v.barcode, o.barcode) AS label_barcode
-            FROM sales.v_sales_line v
-            LEFT JOIN sales.v_sales_line o ON v.pcs < 0 AND o.bill_no = v.orig_bill_no
-                 AND o.inventory_ref_code = v.inventory_ref_code AND o.pcs > 0
-            WHERE v.sale_date >= :d AND {own_goods('v')})
+            ORDER BY barcode, snapshot_date DESC)
         SELECT l.sale_date, l.branch, l.bill_no, l.label_barcode AS barcode,
                coalesce(ls.set_item_barcode, l.set_item_barcode) AS set_item_barcode,
                coalesce(s.item_class_group, l.item_class_group) AS item_class_group,
@@ -216,6 +220,68 @@ def odd_bills(conn, date_from):
           AND (taxable_amount = 0 OR taxable_amount > item_amt * 1.001 OR taxable_amount < item_amt * (1 - :big))
         ORDER BY sale_date DESC""", d=date_from, big=BIG_DISCOUNT)
     df["sale_date"] = pd.to_datetime(df["sale_date"])
+    return df
+
+
+def sales_loads(conn):
+    """Successful ERP sales loads: (date_from, date_to, finished_at in IST, naive). A day's sales are final once a load
+    covering it finished after the day ended (kkj.metrics.movement.final_sales_day)."""
+    df = read(conn, """SELECT date_from, date_to, finished_at AT TIME ZONE 'Asia/Kolkata' AS finished_at
+                       FROM sales.load_log WHERE source = 'erp' AND status = 'success' AND finished_at IS NOT NULL""")
+    for c in ("date_from", "date_to", "finished_at"):
+        df[c] = pd.to_datetime(df[c])
+    return df
+
+
+def new_labels(conn, date_from):
+    """Pieces labelled for the first time since date_from: the barcode's first voucher in the ERP history
+    (erp.label_voucher) is a Labeling. Labelling again after a repair (HO Repair) or on the same document as a Stock
+    Outward comes after earlier vouchers, so it is not new. A barcode whose history was never fetched counts as new
+    when its label date is in the period (basis 'label date').
+
+    What it is, where it is and its value come from its first stock row since date_from, else from its sale line;
+    pieces in neither (or of an excluded group) are left out. sold_on = its first sale date, if sold."""
+    df = read(conn, f"""
+        WITH first_voucher AS (
+            SELECT DISTINCT ON (l.barcode) l.barcode, l.doc_date AS label_date, l.doc_no, l.location AS labelled_at,
+                   'voucher' AS basis
+            FROM erp.label_voucher l
+            WHERE l.voucher = 'Labeling' AND l.doc_date >= :d AND NOT coalesce(l.cancelled, false)
+              AND NOT EXISTS (SELECT 1 FROM erp.label_voucher e
+                              WHERE e.barcode = l.barcode AND (e.fy, e.seq) < (l.fy, l.seq))
+            ORDER BY l.barcode, l.fy, l.seq),
+        stock_rows AS (
+            SELECT snapshot_date, barcode, branch, item_class_group, item_name, supplier, pcs, set_item_barcode,
+                   dia_wt, gross_wt, coalesce(taxable_amount, item_amt) AS value,
+                   coalesce(label_dt, labeling_date) AS label_date
+            FROM erp.stock_snapshot WHERE snapshot_date >= :d AND {own_goods()} AND {in_stock()}
+            UNION ALL
+            SELECT snapshot_date, barcode, branch, item_class_group, item_name, supplier, pcs, set_item_barcode,
+                   dia_wt, gross_wt, coalesce(taxable_amount, item_amt), coalesce(label_dt, labeling_date)
+            FROM stock_hist.snapshot WHERE source = 'erp_asof' AND snapshot_date >= :d AND {own_goods()} AND {in_stock()}),
+        first_stock AS (
+            SELECT DISTINCT ON (barcode) * FROM stock_rows ORDER BY barcode, snapshot_date),
+        no_history AS (
+            SELECT s.barcode, s.label_date, NULL::text AS doc_no, NULL::text AS labelled_at, 'label date' AS basis
+            FROM first_stock s
+            WHERE s.label_date >= :d
+              AND NOT EXISTS (SELECT 1 FROM erp.label_voucher_fetch f WHERE f.barcode = s.barcode)),
+        new AS (SELECT * FROM first_voucher UNION ALL SELECT * FROM no_history),
+        sold AS (
+            SELECT DISTINCT ON (barcode) barcode, sale_date, branch, item_class_group, item_name, supplier, pcs,
+                   set_item_barcode, dia_wt, gross_wt, coalesce(taxable_amount, item_amt) AS value
+            FROM sales.v_sales_line WHERE pcs > 0 AND sale_date >= :d AND {own_goods()}
+            ORDER BY barcode, sale_date)
+        SELECT n.barcode, n.label_date, n.doc_no, n.labelled_at, n.basis, s.snapshot_date AS first_in_stock,
+               coalesce(s.branch, x.branch) AS branch, coalesce(s.item_class_group, x.item_class_group) AS item_class_group,
+               coalesce(s.item_name, x.item_name) AS item_name, coalesce(s.supplier, x.supplier) AS supplier,
+               coalesce(s.pcs, x.pcs) AS pcs, coalesce(s.set_item_barcode, x.set_item_barcode) AS set_item_barcode,
+               coalesce(s.dia_wt, x.dia_wt) AS dia_wt, coalesce(s.gross_wt, x.gross_wt) AS gross_wt,
+               coalesce(s.value, x.value) AS value, x.sale_date AS sold_on
+        FROM new n LEFT JOIN first_stock s USING (barcode) LEFT JOIN sold x USING (barcode)
+        WHERE s.barcode IS NOT NULL OR x.barcode IS NOT NULL""", d=date_from)
+    for c in ("label_date", "first_in_stock", "sold_on"):
+        df[c] = pd.to_datetime(df[c])
     return df
 
 

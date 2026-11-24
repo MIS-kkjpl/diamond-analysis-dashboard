@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% import "_filters.html" as flt %}
+{% block title %}Stock movement · Stockwise{% endblock %}
+{% block pretitle %}Stock{% endblock %}
+{% block page_title %}Stock movement{% endblock %}
+{% block content %}
+<div id="page">
+{% call flt.form("/stock-movement") %}
+  {{ flt.toggles("branch", branches, f.branch, short=True) }}
+  {{ flt.toggles("product", products, f.product, placeholder="All products") }}
+  <select name="days" class="form-select form-select-sm w-auto" aria-label="New stock period">
+    {% for p in periods %}<option value="{{ p }}" {% if p == f.days %}selected{% endif %}>New stock: last {{ p }} days</option>{% endfor %}
+  </select>
+{% endcall %}
+
+{% if empty %}
+<div class="empty"><p class="empty-title">No final sales loaded yet</p></div>
+{% else %}
+<div class="row row-cards mb-2">{% for k in kpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
+<div class="small text-secondary mb-3">
+  Sales final to {{ as_of | date }} · stock of {{ stock_date | date }}{% if latest_stock > stock_date %} (stock loaded to {{ latest_stock | date }}){% endif %}
+  · a set counts as one piece · customer orders left out
+  · weighted demand {{ "%.0f" | format(weights[0] * 100) }}/{{ "%.0f" | format(weights[1] * 100) }}/{{ "%.0f" | format(weights[2] * 100) }} on 3/6/12 months
+</div>
+
+{{ ui.section("Days of stock") }}
+<div class="mb-3">{{ ui.table_card("By branch", t_branch, icon="ti-building-store") }}</div>
+<div class="mb-3">{{ ui.table_card("By product and branch", t_product, sub="Reorder = pieces on hand at or below the reorder point") }}</div>
+{% if t_groups %}
+<div class="mb-3">{{ ui.table_card("Brick groups", t_groups) }}</div>
+{% endif %}
+
+{{ ui.section("Sold") }}
+<div class="row row-cards mb-2">{% for k in sold_kpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
+<div class="mb-3">{{ ui.table_card("By branch", t_sold, sub="Sold ÷ (stock at the start + new pieces in the period)") }}</div>
+
+{{ ui.section("New stock", "labelled for the first time, " ~ f.days ~ " days to " ~ (new_to | date)) }}
+{% if new_kpis %}
+<div class="row row-cards mb-2">{% for k in new_kpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
+<div class="row row-cards mb-3">
+  <div class="col-lg-5">{{ ui.table_card("By branch", t_new_branch) }}</div>
+  <div class="col-lg-7">{{ ui.table_card("By product", t_new_product) }}</div>
+</div>
+<div class="mb-3">{{ ui.table_card("Pieces", t_new_pieces) }}</div>
+{% else %}
+<div class="empty"><p class="empty-title">No new stock in this period</p></div>
+{% endif %}
+{% if t_broken %}
+<div class="row row-cards mb-3"><div class="col-lg-7">{{ ui.table_card("From broken-up pieces", t_broken, sub="Not counted as new stock") }}</div></div>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

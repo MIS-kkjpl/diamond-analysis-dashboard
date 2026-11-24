@@ -49,6 +49,8 @@ FEATURES = [
     Feature("stock_categories", "Stock by category", True,
             "Stock in Business Studio's 7 categories: branches, weight, value, age, pattern, gender, supplier.",
             paths=("/stock-categories",)),
+    Feature("stock_movement", "Stock movement", True,
+            "Days of stock, holding days, reorder point, sold % and new stock.", paths=("/stock-movement",)),
     Feature("stock_turn", "Stock turn", True, "Stock turn by brick and brick group.", paths=("/stock-turn",)),
     Feature("seasonality", "Seasonality", True, "Yearly pattern, festivals and the 90-day outlook.", paths=("/seasonality",)),
     Feature("insights", "Insights", True, "Ageing, suppliers, assortment and exhibitions.", paths=("/insights",)),

@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from kkj import features
-from kkj.web import admin, ai, analytics, auth, exports, lookup, pages, recommendations, sellers
+from kkj.web import admin, ai, analytics, auth, exports, lookup, movement, pages, recommendations, sellers
 from kkj.web.common import HERE, status, templates
 
 app = FastAPI(title="Stockwise", docs_url=None, redoc_url=None, openapi_url=None)
@@ -35,6 +35,7 @@ app.include_router(recommendations.router)
 app.include_router(pages.router)
 app.include_router(exports.router)
 app.include_router(analytics.router)
+app.include_router(movement.router)
 app.include_router(admin.router)
 app.include_router(lookup.router)
 app.include_router(sellers.router)

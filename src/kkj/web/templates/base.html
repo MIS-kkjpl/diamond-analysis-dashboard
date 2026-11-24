@@ -66,6 +66,7 @@
           <li class="nav-section">Stock</li>
           {% if feature("inventory") %}{{ item("inventory", "/inventory", "ti-packages", "Stock on hand") }}{% endif %}
           {% if feature("stock_categories") %}{{ item("stock_categories", "/stock-categories", "ti-category", "Stock by category") }}{% endif %}
+          {% if feature("stock_movement") %}{{ item("stock_movement", "/stock-movement", "ti-arrows-exchange", "Stock movement") }}{% endif %}
           {% if feature("stock_turn") %}{{ item("stock_turn", "/stock-turn", "ti-refresh", "Stock turn") }}{% endif %}
           <li class="nav-section">Sales</li>
           {% if feature("overview") %}{{ item("overview", "/overview", "ti-chart-line", "Overview") }}{% endif %}
