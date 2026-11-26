@@ -5,6 +5,7 @@ user's name (see web/auth.py), and the live status shown on every page.
 import json
 import math
 import re
+import threading
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -38,18 +39,51 @@ def read(sql, **params):
 
 
 _CACHE = {}
+_REFRESHING = set()
+_LOCK = threading.Lock()
 
 
-def cached(fn, *args, ttl=600):
-    """fn(conn, *args) from kkj.db.queries, kept for ttl seconds (heavy reads shared by many requests)."""
-    key = (fn.__name__, args)
-    hit = _CACHE.get(key)
-    if hit and time.time() - hit[0] < ttl:
-        return hit[1]
+def _load(key, fn, args):
     with engine().connect() as conn:
         value = fn(conn, *args)
     _CACHE[key] = (time.time(), value)
     return value
+
+
+def _refresh_in_background(key, fn, args):
+    with _LOCK:
+        if key in _REFRESHING:
+            return
+        _REFRESHING.add(key)
+
+    def run():
+        try:
+            _load(key, fn, args)
+        except Exception:                      # keep serving the old value; the next request tries again
+            pass
+        finally:
+            _REFRESHING.discard(key)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def cached(fn, *args, ttl=600, stale_ok=False):
+    """fn(conn, *args) from kkj.db.queries, kept for ttl seconds (heavy reads shared by many requests).
+    stale_ok: once older than ttl, keep returning the old value while a background thread reloads it, so no
+    request waits for a slow load except the very first."""
+    key = (fn.__name__, args)
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    if hit and stale_ok:
+        _refresh_in_background(key, fn, args)
+        return hit[1]
+    return _load(key, fn, args)
+
+
+def warm(fn, *args):
+    """Load fn(conn, *args) into the cache in the background (at start-up), unless already there."""
+    if (fn.__name__, args) not in _CACHE:
+        _refresh_in_background((fn.__name__, args), fn, args)
 
 
 def clear_cache():

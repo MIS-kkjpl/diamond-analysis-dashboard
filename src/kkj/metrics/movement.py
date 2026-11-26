@@ -17,6 +17,10 @@ Reorder point                   = demand over the cover at the service level:
                                   mean = WD / 30.44 × cover days (replacement time + review interval), spread and
                                   service level from the ideal stock (kkj.metrics.ideal_stock.count_quantile)
 Sold %                          = sold / (stock at the start + new pieces labelled in the period)
+Demand trend                    = sold in the last 3 months / sold in the same 3 months a year earlier − 1
+                                  (same months, so Diwali and other festivals cancel out). Growing / declining when the
+                                  change is at least the rule trend_pct; too few to tell under trend_min_pcs pieces in
+                                  the two periods together.
 """
 import numpy as np
 import pandas as pd
@@ -43,7 +47,23 @@ def window_sold(sales, as_of, keys):
     for m in MONTHS:
         start = as_of - pd.DateOffset(months=m)
         out.append(s[s["sale_date"] > start].groupby(list(keys))["pcs"].sum().rename(f"sold_{m}m"))
+    ly_end = as_of - pd.DateOffset(months=12)
+    ly = s[(s["sale_date"] > ly_end - pd.DateOffset(months=3)) & (s["sale_date"] <= ly_end)]
+    out.append(ly.groupby(list(keys))["pcs"].sum().rename("sold_3m_ly"))
     return pd.concat(out, axis=1).fillna(0.0)
+
+
+def demand_trend(sold_3m, sold_3m_ly, change, min_pcs):
+    """(change, label) per row: change = sold_3m / sold_3m_ly - 1 (inf when nothing sold a year earlier, nan when
+    too few to tell); label Growing / Declining when |change| >= change (a fraction, e.g. 0.25), else Stable;
+    'Too few to tell' when the two periods together sold fewer than min_pcs pieces."""
+    now, ly = np.clip(np.asarray(sold_3m, float), 0, None), np.clip(np.asarray(sold_3m_ly, float), 0, None)
+    few = now + ly < min_pcs
+    with np.errstate(divide="ignore", invalid="ignore"):
+        pct = np.where(ly > 0, now / ly - 1, np.inf)
+    pct = np.where(few, np.nan, pct)
+    label = np.select([few, pct >= change, pct <= -change], ["Too few to tell", "Growing", "Declining"], "Stable")
+    return pct, label
 
 
 def weighted_demand(sold_3m, sold_6m, sold_12m, weights):
@@ -127,8 +147,8 @@ def defaults_for_missing(params, index, rules):
 
 
 def movement_table(now, sales, held, params, rules, as_of, keys, showrooms=None):
-    """One row per keys: pcs (on hand now), value, sold_3m/6m/12m, wd (pieces a month), days_of_stock, avg_held,
-    holding_days, reorder_point, ideal, at_reorder (pieces on hand at or below the reorder point while selling).
+    """One row per keys: pcs (on hand now), value, sold_3m/6m/12m, sold_3m_ly (same 3 months a year earlier),
+    trend_pct, trend, wd (pieces a month), days_of_stock, avg_held, holding_days, reorder_point, ideal, at_reorder (pieces on hand at or below the reorder point while selling).
 
     With showrooms, at_reorder is only raised at those branches: exhibitions sell from stock sent for the event and
     hold nothing in between, so a reorder point means nothing there."""
@@ -136,6 +156,8 @@ def movement_table(now, sales, held, params, rules, as_of, keys, showrooms=None)
     t = on_hand.join(window_sold(sales, as_of, keys), how="outer").fillna(0.0)
     t["avg_held"] = held.reindex(t.index).fillna(0.0).to_numpy() if len(held) else 0.0
     t = t[(t["pcs"] > 0) | (t["sold_12m"] > 0)]
+    t["trend_pct"], t["trend"] = demand_trend(t["sold_3m"], t["sold_3m_ly"], float(rules["trend_pct"]) / 100,
+                                              float(rules["trend_min_pcs"]))
     t["wd"] = weighted_demand(t["sold_3m"], t["sold_6m"], t["sold_12m"], wd_weights(rules))
     t["days_of_stock"] = days_of_stock(t["pcs"], t["wd"])
     t["holding_days"] = holding_days(t["avg_held"], t["sold_12m"])

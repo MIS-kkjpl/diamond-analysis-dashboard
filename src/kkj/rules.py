@@ -209,6 +209,11 @@ RULES = [
          "of stock and the reorder point on Stock movement; ideal stock is unchanged.", min=0, max=100),
     Rule("wd_w6", "Stock movement", "Weighted demand: weight of the last 6 months", 30.0, "%", "", min=0, max=100),
     Rule("wd_w12", "Stock movement", "Weighted demand: weight of the last 12 months", 20.0, "%", "", min=0, max=100),
+    Rule("trend_pct", "Stock movement", "Demand trend: growing or declining at a change of", 25.0, "%",
+         "Pieces sold in the last 3 months against the same 3 months a year earlier. A smaller change is stable.",
+         min=1, max=500),
+    Rule("trend_min_pcs", "Stock movement", "Demand trend: too few to tell under", 8, "pieces in the two periods",
+         "", "int", min=1, max=1000),
     # ── seasonality (kkj.metrics.seasonality) ──
     Rule("turn_seasonal_adjust", "Seasonality", "Adjust stock turn for the season", True, "",
          "A 3-month window over Diwali holds far more than a quarter of the year's sales. When on, each window's "

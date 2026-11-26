@@ -6,7 +6,7 @@ import pytest
 from kkj.metrics import movement as mv
 
 RULES = {"wd_w3": 50.0, "wd_w6": 30.0, "wd_w12": 20.0, "replacement_days": 45, "review_days": 7,
-         "service_c_pct": 80.0}
+         "service_c_pct": 80.0, "trend_pct": 25.0, "trend_min_pcs": 8}
 
 
 def test_weighted_demand_is_the_agreed_formula():
@@ -83,3 +83,20 @@ def test_product_params_weight_by_forecast():
     p = mv.product_params(rows, RULES).loc[("KJ2", "RING")]
     assert p["cover_days"] == pytest.approx(62.0) and p["service_pct"] == pytest.approx(91.25)
     assert p["dispersion"] == pytest.approx(1.8) and p["ideal"] == 13
+
+
+def test_window_sold_takes_the_same_3_months_a_year_earlier():
+    sales = pd.DataFrame({"sale_date": pd.to_datetime(["2025-11-10", "2025-08-16", "2025-08-15", "2026-11-10"]),
+                          "k": "a", "pcs": [2, 1, 5, 1]})
+    w = mv.window_sold(sales, "2026-11-15", ["k"]).loc["a"]
+    assert w["sold_3m_ly"] == 3                              # 16 Aug - 15 Nov 2025; 15 Aug is outside
+
+
+def test_demand_trend_against_last_year():
+    pct, label = mv.demand_trend([10, 6, 8, 3, 9, 5], [8, 8, 10, 2, 0, 5], 0.25, 8)
+    assert pct[0] == pytest.approx(0.25) and label[0] == "Growing"          # exactly the threshold counts
+    assert pct[1] == pytest.approx(-0.25) and label[1] == "Declining"
+    assert label[2] == "Stable"                                              # -20%
+    assert np.isnan(pct[3]) and label[3] == "Too few to tell"                # 5 pcs in the two periods
+    assert np.isinf(pct[4]) and label[4] == "Growing"                        # nothing sold a year earlier
+    assert label[5] == "Stable"                                              # 10 pcs, no change

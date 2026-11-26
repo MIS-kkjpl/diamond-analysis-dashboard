@@ -76,10 +76,16 @@ def _collapse(rows, keys):
     r = rows.assign(_carats=_carats(rows), _loose=rows["item_name"].isin(LOOSE),
                     _v=pd.to_numeric(rows["value"], errors="coerce").fillna(0))
     lead = r.sort_values(["_loose", "_v"], ascending=[True, False]).drop_duplicates(keys)
-    sums = r.groupby(keys, dropna=False).agg(dia_wt=("_carats", "sum"), gross_wt=("gross_wt", "sum"),
-                                             value=("value", lambda v: v.sum(min_count=1)),
-                                             members=("item_name", "size"),
-                                             member_names=("item_name", lambda v: " + ".join(sorted(set(v)))))
+    g = r.groupby(keys, dropna=False)
+    sums = g.agg(dia_wt=("_carats", "sum"), gross_wt=("gross_wt", "sum"), members=("item_name", "size"))
+    sums["value"] = g["value"].sum(min_count=1)
+    # member names joined without a per-group Python call (tens of thousands of sets across stock dates)
+    names = pd.DataFrame({"g": g.ngroup().to_numpy(), "n": r["item_name"].to_numpy()}).drop_duplicates()
+    joined = [[] for _ in range(len(sums))]
+    for i, n in zip(names["g"].to_numpy(), names["n"].to_numpy()):
+        joined[i].append(n)
+    sums["member_names"] = [" + ".join(sorted(v)) for v in joined]
+    sums = sums[["dia_wt", "gross_wt", "value", "members", "member_names"]]
     out = lead.drop(columns=["dia_wt", "gross_wt", "value", "_carats", "_loose", "_v"]).merge(
         sums.reset_index(), on=keys, how="left")
     out["item_name"] = out["set_id"].map(set_type)

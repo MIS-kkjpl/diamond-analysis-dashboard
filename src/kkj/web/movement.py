@@ -33,7 +33,7 @@ def movement_data(conn):
     grid = [d for _, d in bt.fortnight_grid(as_of, dates) if d is not None]
     recent = [d for d in dates if as_of - pd.Timedelta(days=RECENT_DAYS) <= d <= as_of]
     stock = bt.add_brick(sets.stock_units(q.brick_stock(conn, sorted(set(grid) | set(recent)))), rules)
-    sales = q.brick_sales(conn, (as_of - pd.DateOffset(months=13)).date())
+    sales = q.brick_sales(conn, (as_of - pd.DateOffset(months=15)).date())
     if rules["fc_exclude_orders"]:
         sales = sales[~sales["order_booked"].astype(bool)]
     sales = bt.add_brick(sets.sales_units(sales[sales["sale_date"] <= as_of]), rules)
@@ -58,6 +58,15 @@ def _days(x):
     return "no sale" if np.isinf(x) else f"{x:,.0f}"
 
 
+def _trend(pct, label):
+    """'+32% growing', '-40% declining', 'new' when nothing sold a year earlier, 'too few' under the minimum."""
+    if label == "Too few to tell":
+        return "too few"
+    if np.isinf(pct):
+        return "new · growing"
+    return f"{pct:+.0%} {label.lower()}".replace("-", "−")
+
+
 def _branch_order(names, showrooms):
     return sorted(names, key=lambda b: (b not in showrooms, str(b)))
 
@@ -68,7 +77,7 @@ def stock_movement(request: Request, branch: list[str] = Query(default=[]), prod
     branch, product = [b for b in branch if b], [p for p in product if p]
     days = days if days in NEW_PERIODS else 30
     f = {"branch": branch, "product": product, "days": days}
-    d = cached(movement_data, ttl=3600)
+    d = cached(movement_data, ttl=3600, stale_ok=True)
     if d is None:
         return render(request, "stock_movement.html", "stock_movement", empty=True, f=f, branches=[], products=[],
                       periods=NEW_PERIODS)
@@ -108,14 +117,16 @@ def stock_movement(request: Request, branch: list[str] = Query(default=[]), prod
     p = t.reset_index().sort_values(["at_reorder", "pcs"], ascending=[False, False])
     p["branch"] = p["branch"].map(_short)
     p["reorder"] = np.where(p["at_reorder"], "Reorder", "")
+    p["trend"] = [_trend(a, b) for a, b in zip(p["trend_pct"], p["trend"])]
     p["days_of_stock"] = p["days_of_stock"].map(_days)
     p["holding_days"] = p["holding_days"].map(_days)
     t_product = charts.table(
-        p[["item_name", "branch", "pcs", "sold_3m", "sold_6m", "sold_12m", "wd", "days_of_stock", "holding_days",
-           "reorder_point", "ideal", "reorder"]],
-        {"pcs": "num", "sold_3m": "num", "sold_6m": "num", "sold_12m": "num", "wd": "dec", "reorder_point": "num",
-         "ideal": "num"},
-        {"item_name": "product", "pcs": "pieces", "sold_3m": "sold 3m", "sold_6m": "sold 6m", "sold_12m": "sold 12m",
+        p[["item_name", "branch", "pcs", "sold_3m", "sold_3m_ly", "trend", "sold_6m", "sold_12m", "wd",
+           "days_of_stock", "holding_days", "reorder_point", "ideal", "reorder"]],
+        {"pcs": "num", "sold_3m": "num", "sold_3m_ly": "num", "sold_6m": "num", "sold_12m": "num", "wd": "dec",
+         "reorder_point": "num", "ideal": "num"},
+        {"item_name": "product", "pcs": "pieces", "sold_3m": "sold 3m", "sold_3m_ly": "same 3m last year",
+         "sold_6m": "sold 6m", "sold_12m": "sold 12m",
          "wd": "weighted demand / month", "days_of_stock": "days of stock", "holding_days": "holding days",
          "reorder_point": "reorder point", "ideal": "ideal stock", "reorder": ""})
 
@@ -128,14 +139,16 @@ def stock_movement(request: Request, branch: list[str] = Query(default=[]), prod
         g = g.reset_index().sort_values(["at_reorder", "pcs"], ascending=[False, False])
         g["branch"] = g["branch"].map(_short)
         g["reorder"] = np.where(g["at_reorder"], "Reorder", "")
+        g["trend"] = [_trend(a, b) for a, b in zip(g["trend_pct"], g["trend"])]
         g["days_of_stock"] = g["days_of_stock"].map(_days)
         g["holding_days"] = g["holding_days"].map(_days)
         t_groups = charts.table(
-            g[["brick_group", "branch", "pcs", "sold_3m", "sold_6m", "sold_12m", "wd", "days_of_stock",
-               "holding_days", "reorder_point", "ideal", "reorder"]],
-            {"pcs": "num", "sold_3m": "num", "sold_6m": "num", "sold_12m": "num", "wd": "dec",
+            g[["brick_group", "branch", "pcs", "sold_3m", "sold_3m_ly", "trend", "sold_6m", "sold_12m", "wd",
+               "days_of_stock", "holding_days", "reorder_point", "ideal", "reorder"]],
+            {"pcs": "num", "sold_3m": "num", "sold_3m_ly": "num", "sold_6m": "num", "sold_12m": "num", "wd": "dec",
              "reorder_point": "num", "ideal": "num"},
-            {"brick_group": "brick group", "pcs": "pieces", "sold_3m": "sold 3m", "sold_6m": "sold 6m",
+            {"brick_group": "brick group", "pcs": "pieces", "sold_3m": "sold 3m", "sold_3m_ly": "same 3m last year",
+             "sold_6m": "sold 6m",
              "sold_12m": "sold 12m", "wd": "weighted demand / month", "days_of_stock": "days of stock",
              "holding_days": "holding days", "reorder_point": "reorder point", "ideal": "ideal stock", "reorder": ""})
 

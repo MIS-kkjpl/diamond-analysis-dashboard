@@ -9,15 +9,26 @@ summary) so actions don't reload everything. Every page needs a signed-in accoun
 Run from the project folder:
   .venv\\Scripts\\uvicorn kkj.web.app:app --host 0.0.0.0 --port 8600
 """
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from kkj import features
 from kkj.web import admin, ai, analytics, auth, exports, lookup, movement, pages, recommendations, sellers
-from kkj.web.common import HERE, status, templates
+from kkj.web.common import HERE, status, templates, warm
 
-app = FastAPI(title="Stockwise", docs_url=None, redoc_url=None, openapi_url=None)
+
+@asynccontextmanager
+async def lifespan(_app):
+    """Load the slowest page's data in the background at start-up, so its first visitor does not wait for it."""
+    if not features.blocked("/stock-movement"):
+        warm(movement.movement_data)
+    yield
+
+
+app = FastAPI(title="Stockwise", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.middleware("http")(auth.middleware)
 
 

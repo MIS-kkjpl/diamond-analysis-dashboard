@@ -26,7 +26,7 @@
 
 {{ ui.section("Days of stock") }}
 <div class="mb-3">{{ ui.table_card("By branch", t_branch, icon="ti-building-store") }}</div>
-<div class="mb-3">{{ ui.table_card("By product and branch", t_product, sub="Reorder = pieces on hand at or below the reorder point") }}</div>
+<div class="mb-3">{{ ui.table_card("By product and branch", t_product, sub="Reorder = pieces on hand at or below the reorder point · trend = sold 3m against the same 3m last year") }}</div>
 {% if t_groups %}
 <div class="mb-3">{{ ui.table_card("Brick groups", t_groups) }}</div>
 {% endif %}
