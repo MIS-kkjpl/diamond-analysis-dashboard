@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import text
 
 from kkj import rules as rules_mod
+from kkj.brain import item_forecast as forecast_job
 from kkj.web.common import clear_cache, engine, read, render, templates, who
 
 router = APIRouter(prefix="/settings")
@@ -249,6 +250,29 @@ def page(request: Request):
                   person_kinds=PERSON_KINDS, branch_kinds=BRANCH_KINDS, history=history)
 
 
+# Forecast rules that change the saved forecast (cover thresholds only change how the page labels it)
+RECALC_FORECAST = {"ifc_min_pcs_year", "ifc_horizon_months", "ifc_mix_months", "ifc_mix_months_combined",
+                   "ifc_min_cell_pcs", "ifc_pick_tests", "ifc_combined"}
+
+
+def _check_forecast(values):
+    low, high = values.get("ifc_low_cover_months"), values.get("ifc_high_cover_months")
+    if low is not None and high is not None and low >= high:
+        raise ValueError("Low cover must be below high cover")
+    known, seen = set(_product_names()), set()
+    for group in values.get("ifc_combined", []):
+        names = [n.strip() for n in group.split("+") if n.strip()]
+        if len(names) < 2:
+            raise ValueError(f"Forecast together: write two or more products joined by +, e.g. \"A + B\" ({group})")
+        unknown = [n for n in names if n not in known]
+        if unknown:
+            raise ValueError(f"Forecast together: no product called {', '.join(unknown)}")
+        twice = seen & set(names)
+        if twice:
+            raise ValueError(f"Forecast together: {', '.join(twice)} is in two groups")
+        seen |= set(names)
+
+
 def _parse(rule, form):
     """The value of one rule from the submitted form, in the rule's own type."""
     key = rule.key
@@ -294,6 +318,8 @@ async def save_rules(request: Request, section: str):
                                  f"{len(ages)} steps), youngest first")
             if any(p < 0 or p > 60 for p in pcts) or any(a <= 0 for a in ages):
                 raise ValueError("Markdown steps: ages above 0 days, percentages between 0 and 60")
+        if section == "Forecast":
+            _check_forecast(values)
         for r in rules_mod.RULES:
             if r.key in values and r.min is not None and isinstance(values[r.key], (int, float)) \
                     and not (r.min <= values[r.key] <= (r.max if r.max is not None else float("inf"))):
@@ -305,6 +331,8 @@ async def save_rules(request: Request, section: str):
     if changed:
         clear_cache()                     # cached reads depend on settings (e.g. exclusions)
     msg = ("Saved: " + ", ".join(rules_mod.BY_KEY[k].label for k in changed)) if changed else "No changes."
+    if section == "Forecast" and set(changed) & RECALC_FORECAST:
+        msg += forecast_job.recalculate_in_background()
     return templates.TemplateResponse(request, "_rule_section.html", {"s": _section_ctx(section, saved=msg), "who": name})
 
 

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% import "_filters.html" as flt %}
+{% block title %}Availability and trend · Stockwise{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>{% endblock %}
+{% block pretitle %}Stock{% endblock %}
+{% block page_title %}Availability and trend{% endblock %}
+{% block content %}
+<div id="page">
+{% call flt.form("/availability") %}
+  {{ flt.toggles("branch", branches, f.branch, short=True) }}
+  {{ flt.toggles("product", products, f.product, placeholder="All products") }}
+  <select name="show" class="form-select form-select-sm w-auto" aria-label="Brick groups shown">
+    {% for k, v in show_opts.items() %}<option value="{{ k }}" {% if k == f.show %}selected{% endif %}>Brick groups: {{ v | lower }}</option>{% endfor %}
+  </select>
+{% endcall %}
+
+{% if empty %}
+<div class="empty"><p class="empty-title">No final sales loaded yet</p></div>
+{% else %}
+<div class="small text-secondary mb-3">
+  Sales final to {{ as_of | date }} · each label counts once, under its ERP product · customer orders left out
+  · on display = on a showroom counter
+</div>
+
+{{ ui.section("Categories", "Diamond Jewellery, shares within " ~ (cats | join(", ")) ~ " only · last 12 months against the 12 before") }}
+<div class="mb-3">{{ ui.chart("c-cat", fig_cat, "Share of pieces sold", "each point = the 12 months to that date") }}</div>
+<div class="mb-3">{{ ui.table_card("Categories", t_cat,
+  sub="Stock-adjusted = share change ÷ √(change in share of counter stock) · growing or declining from ±" ~ ("%.0f" | format(floor * 100)) ~ "% and z above " ~ ("%.1f" | format(z)) ~ ", with carats agreeing · too few to tell under " ~ cat_min ~ " pieces in either year") }}</div>
+
+{{ ui.section("Products", "last 12 months against the 12 before") }}
+<div class="row row-cards mb-2">{% for k in kpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
+<div class="mb-3">{{ ui.chart("c-rolling", fig, "Sold in the last 12 months", "each point = the 12 months to that date") }}</div>
+{% if fig_grams %}
+<div class="mb-3">{{ ui.chart("c-grams", fig_grams, "Gold per piece", "median gold grams per piece sold, as 18K, by quarter") }}</div>
+{% endif %}
+<div class="mb-3">{{ ui.table_card("By product", t_trend,
+  sub="Products in a gold group: trend = share within the group, stock-adjusted (the group shares the same gold-price rise) · others: real change = more than " ~ ("%.1f" | format(z)) ~ "× √(sold in both years)") }}</div>
+<div class="mb-3">{{ ui.table_card("By product and branch", t_trend_branch, sub="Showrooms · too few to tell left out") }}</div>
+
+{{ ui.section("Availability", "brick groups at showrooms, last 12 months · " ~ readings ~ " stock readings") }}
+<div class="row row-cards mb-2">{% for k in akpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
+<div class="mb-3">{{ ui.table_card("Brick groups", t_avail, limit=500,
+  sub="Months on display = months with at least one piece on a counter · sold per piece held = sold ÷ average pieces on display") }}</div>
+{% endif %}
+</div>
+{% endblock %}

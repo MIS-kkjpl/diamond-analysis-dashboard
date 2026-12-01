@@ -1,0 +1,30 @@
+{% macro badge(s) -%}
+<span class="badge {{ {'PASS': 'bg-green-lt', 'FAIL': 'bg-red-lt', 'REVIEW': 'bg-yellow-lt'}.get(s, 'bg-secondary-lt') }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro results_table(rows, run_id, link=True) -%}
+<div class="table-responsive">
+<table class="table table-sm table-vcenter card-table js-table">
+  <thead><tr>
+    <th>Product</th><th>Branch</th><th>Metric</th><th class="text-end">Stock</th><th class="text-end">Dashboard</th>
+    <th class="text-end">Audit</th><th class="text-end">Difference</th><th>Status</th><th>Reason</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{% if link %}<a href="/audit/product?run={{ run_id }}&branch={{ r.branch | urlencode }}&product={{ r.product | urlencode }}">{{ r.product }}</a>{% else %}{{ r.product }}{% endif %}</td>
+    <td>{{ r.branch.split(" / ")[0] }}</td>
+    <td>{{ r.metric }}</td>
+    <td class="text-end">{{ r.stock_t }}</td>
+    <td class="text-end">{{ r.dashboard_t }}</td>
+    <td class="text-end">{{ r.audit_t }}</td>
+    <td class="text-end">{{ r.diff_t }}{% if r.pct_t != "–" and r.abs_diff %} <span class="text-secondary">({{ r.pct_t }})</span>{% endif %}</td>
+    <td>{{ badge(r.status) }}</td>
+    {% set note = [r.reason, r.info] | reject("none") | map("string") | reject("in", ["", "nan", "None"]) | join(" · ") %}
+    <td>{{ note or "–" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{%- endmacro %}

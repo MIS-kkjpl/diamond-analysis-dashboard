@@ -72,11 +72,14 @@ CREATE TABLE IF NOT EXISTS erp.stock_snapshot (
     days_from_branch_in  int,
     taxable_amount       numeric(16,2),
     other_charges        numeric(14,2),
+    huid                 text,          -- hallmark ID; export column "Huid" (Nov 2026), NULL in older loads
     report_id            text,
     run_id               int REFERENCES erp.etl_run_log (run_id),
     loaded_at            timestamptz   NOT NULL DEFAULT now(),
     PRIMARY KEY (snapshot_date, barcode)   -- barcode verified unique in the 1328 export
 );
+
+ALTER TABLE erp.stock_snapshot ADD COLUMN IF NOT EXISTS huid text;   -- added after the table was created
 
 CREATE INDEX IF NOT EXISTS ix_stock_snapshot_branch           ON erp.stock_snapshot (branch);
 CREATE INDEX IF NOT EXISTS ix_stock_snapshot_category         ON erp.stock_snapshot (category);

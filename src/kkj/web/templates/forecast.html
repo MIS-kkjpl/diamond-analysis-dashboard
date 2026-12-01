@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Forecast · Stockwise{% endblock %}
+{% block pretitle %}Stock{% endblock %}
+{% block page_title %}Forecast{% endblock %}
+{% block content %}
+<div id="page">
+{% if empty %}
+<div class="empty"><p class="empty-title">No forecast yet</p></div>
+{% else %}
+<div class="small text-secondary mb-3">Sales to {{ sales_to }} · stock on {{ as_of | date }} · a set or a pair counts as one piece · customer orders left out</div>
+<div class="row row-cards mb-3">{% for k in kpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
+<div class="mb-3">{{ ui.table_card("By product", t) }}</div>
+<div class="mb-3">{{ ui.table_card("Too few sales to forecast", t_other, sub="under " ~ min_pcs ~ " pieces sold in 12 months", limit=100) }}</div>
+{% endif %}
+</div>
+{% endblock %}

@@ -157,12 +157,63 @@ CREATE TABLE IF NOT EXISTS brain.forecast_accuracy (
     PRIMARY KEY (as_of, level, key)
 );
 
+-- Item forecast (kkj.metrics.item_forecast), one set per stock date; display only (feeds no recommendation).
+-- item = an item name, or several forecast together ("Diamond Half Set + Diamond Pendant Set", rule ifc_combined).
+CREATE TABLE IF NOT EXISTS brain.item_forecast (
+    as_of            date NOT NULL,
+    item             text NOT NULL,
+    run_id           int REFERENCES brain.run_log (run_id),
+    members          text[] NOT NULL,              -- the item names in it
+    last_month       date NOT NULL,                -- last complete month of sales used (first day)
+    method           text NOT NULL,                -- picked by accuracy over the last ifc_pick_tests tests
+    accuracy         double precision,             -- % on each test's horizon total, picked tests
+    accuracy_all     double precision,             -- same, every test
+    bias             double precision,             -- % forecast above (+) / below (-) actual, picked tests
+    tests            int,
+    band_accuracy    double precision,             -- the top-down ct band split, picked tests
+    sold_12m         numeric,
+    forecast         double precision NOT NULL,    -- pieces over the horizon
+    low              double precision, high double precision,   -- 10th / 90th percentile of past misses
+    amount           double precision,             -- ₹ before GST: pieces x ct band price, last 6 months
+    stock_pcs        numeric, stock_value numeric,
+    cover_months     double precision,             -- stock / forecast a month
+    PRIMARY KEY (as_of, item)
+);
+CREATE TABLE IF NOT EXISTS brain.item_forecast_month (
+    as_of date NOT NULL, item text NOT NULL, month date NOT NULL,
+    forecast double precision, low double precision, high double precision,
+    PRIMARY KEY (as_of, item, month)
+);
+ALTER TABLE brain.item_forecast_month ADD COLUMN IF NOT EXISTS actual double precision;  -- past months: pieces sold
+ALTER TABLE brain.item_forecast_split ADD COLUMN IF NOT EXISTS thin boolean;   -- under ifc_min_cell_pcs sold: cover not judged
+CREATE TABLE IF NOT EXISTS brain.item_forecast_split (
+    as_of date NOT NULL, item text NOT NULL, item_name text NOT NULL, weight_band text NOT NULL, category text NOT NULL,
+    sold_mix numeric,                              -- pieces sold in the mix period
+    share double precision,                        -- of the item's forecast
+    forecast double precision,                     -- NULL: too few sold to forecast (rule ifc_min_cell_pcs)
+    price double precision, amount double precision,
+    stock_pcs numeric, stock_value numeric,
+    PRIMARY KEY (as_of, item, item_name, weight_band, category)
+);
+CREATE TABLE IF NOT EXISTS brain.item_forecast_test (
+    as_of date NOT NULL, item text NOT NULL, method text NOT NULL, origin date NOT NULL,
+    forecast double precision, actual double precision,      -- horizon totals
+    PRIMARY KEY (as_of, item, method, origin)
+);
+CREATE TABLE IF NOT EXISTS brain.item_forecast_other (   -- item names with too few sales to forecast
+    as_of date NOT NULL, item_name text NOT NULL,
+    sold_12m numeric, stock_pcs numeric, stock_value numeric,
+    PRIMARY KEY (as_of, item_name)
+);
+
 GRANT USAGE ON SCHEMA brain TO powerbi_reader, dashboard_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA brain TO powerbi_reader, dashboard_app;
 GRANT INSERT, UPDATE ON ALL TABLES IN SCHEMA brain TO dashboard_app;
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA brain TO dashboard_app;
 GRANT DELETE ON brain.brick_turn TO dashboard_app;      -- a refresh replaces that stock date's set
 GRANT DELETE ON brain.ideal_stock, brain.forecast_accuracy TO dashboard_app;
+GRANT DELETE ON brain.item_forecast, brain.item_forecast_month, brain.item_forecast_split, brain.item_forecast_test,
+    brain.item_forecast_other TO dashboard_app;
 ALTER TABLE brain.ideal_stock ADD COLUMN IF NOT EXISTS calc_pcs numeric;     -- the calculated ideal (before any fix)
 ALTER TABLE brain.ideal_stock ADD COLUMN IF NOT EXISTS choice_months numeric;
 ALTER TABLE brain.ideal_stock ADD COLUMN IF NOT EXISTS for_choice numeric;

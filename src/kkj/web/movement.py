@@ -173,9 +173,9 @@ def stock_movement(request: Request, branch: list[str] = Query(default=[]), prod
     day_label = as_of.strftime("%d %b")
     t_sold = charts.table(
         by_b, {c: ("pct" if c.endswith("pct") else "num") for c in by_b.columns if c != "branch"},
-        {"day_sold_pcs": f"sold {day_label}", "day_sold_pct": "%", "day_sold_value_pct": "% value",
-         "mtd_sold_pcs": "sold month to date", "mtd_sold_pct": "%", "mtd_sold_value_pct": "% value",
-         "30d_sold_pcs": "sold 30 days", "30d_sold_pct": "%", "30d_sold_value_pct": "% value"})
+        {f"{k}_sold_{m}": f"{grp} · {name}"
+         for k, grp in (("day", f"Sold {day_label}"), ("mtd", "Sold month to date"), ("30d", "Sold last 30 days"))
+         for m, name in (("pcs", "pieces"), ("pct", "% of pieces"), ("value_pct", "% of value"))})
 
     # ── new stock ──
     # new stock does not wait for final sales: the period runs back from the latest stock load

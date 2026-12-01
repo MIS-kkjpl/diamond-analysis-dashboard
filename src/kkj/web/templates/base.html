@@ -63,10 +63,12 @@
           {%- endmacro %}
           {{ item("recommendations", "/recommendations", "ti-checklist", "Recommendations") }}
           {% if feature("stock_turn") %}{{ item("ideal_stock", "/ideal-stock", "ti-scale", "Ideal stock") }}{% endif %}
+          {% if feature("forecast") %}{{ item("forecast", "/forecast", "ti-trending-up", "Forecast") }}{% endif %}
           <li class="nav-section">Stock</li>
           {% if feature("inventory") %}{{ item("inventory", "/inventory", "ti-packages", "Stock on hand") }}{% endif %}
           {% if feature("stock_categories") %}{{ item("stock_categories", "/stock-categories", "ti-category", "Stock by category") }}{% endif %}
           {% if feature("stock_movement") %}{{ item("stock_movement", "/stock-movement", "ti-arrows-exchange", "Stock movement") }}{% endif %}
+          {% if feature("availability") %}{{ item("availability", "/availability", "ti-chart-line", "Availability and trend") }}{% endif %}
           {% if feature("stock_turn") %}{{ item("stock_turn", "/stock-turn", "ti-refresh", "Stock turn") }}{% endif %}
           <li class="nav-section">Sales</li>
           {% if feature("overview") %}{{ item("overview", "/overview", "ti-chart-line", "Overview") }}{% endif %}
@@ -76,6 +78,7 @@
           {% if feature("insights") %}{{ item("insights", "/insights", "ti-bulb", "Insights") }}{% endif %}
           <li class="nav-section">Admin</li>
           {% if feature("checks") %}{{ item("checks", "/checks", "ti-database", "Data quality") }}{% endif %}
+          {% if feature("audit") %}{{ item("audit", "/audit", "ti-checkup-list", "Audit") }}{% endif %}
           {% if can(request, "admin") %}{{ item("settings", "/settings", "ti-adjustments", "Settings") }}{% endif %}
         </ul>
       </div>

@@ -371,6 +371,8 @@ def refresh(trigger="manual"):
                                  reopened = :ro WHERE run_id = :id"""),
                          {"a": as_of, "s": sales_to, "c": len(cands), "cr": counts["created"], "u": counts["updated"],
                           "r": counts["resolved"], "ro": counts["reopened"], "id": run_id})
+        from kkj.brain.item_forecast import refresh_quietly    # Forecast page; display only, never fails the run
+        refresh_quietly(run_id)
         return {"run_id": run_id, "candidates": len(cands), **counts}
     except Exception as e:
         with engine.begin() as conn:

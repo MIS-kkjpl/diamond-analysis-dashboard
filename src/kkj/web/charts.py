@@ -82,6 +82,11 @@ def _cell(value, kind):
         return indian(float(value))
     if kind == "dec":
         return f"{value:,.2f}"
+    if kind == "dec1":
+        return f"{value:,.1f}"
+    if kind == "status":                    # (css key, text): a coloured dot and the text (.st-<key>)
+        key, text = value
+        return Markup(f'<span class="st st-{escape(key)}">{escape(text)}</span>')
     if kind == "date":
         return pd.Timestamp(value).strftime("%d %b %Y")
     if kind == "link":                      # (text, href); plain text when the page it leads to is switched off
@@ -97,7 +102,7 @@ def table(df, formats=None, rename=None):
     """{'columns': [...], 'rows': [[...]], 'numeric': [...]} ready for the _table macro."""
     formats = formats or {}
     df = df.copy()
-    numeric = [c for c in df.columns if c in formats and formats[c] in ("money", "pct", "num", "dec")
+    numeric = [c for c in df.columns if c in formats and formats[c] in ("money", "pct", "num", "dec", "dec1")
                or (c not in formats and pd.api.types.is_numeric_dtype(df[c]))]
     rows = [[_cell(v, formats.get(c, "num" if c in numeric and isinstance(v, (int, float, np.number)) else None))
              for c, v in zip(df.columns, rec)] for rec in df.itertuples(index=False, name=None)]
@@ -114,3 +119,20 @@ def season_lines(months, series):
     fig.add_hline(y=1, line_color=GRID, line_width=2)
     fig.update_yaxes(ticksuffix="×", rangemode="tozero")
     return style(fig, 320).to_json()
+
+
+
+def rolling_lines(ends, series, unit="pcs", percent=False, height=340, title_x="12 months to"):
+    """One line per key over time. series: {name: [values]}. percent: values are shares 0-1, drawn 0-100%."""
+    fig = go.Figure()
+    for i, (name, values) in enumerate(series.items()):
+        y = [100 * v if v is not None else None for v in values] if percent else values
+        fmt = "%{y:.1f}%" if percent else f"%{{y:,.0f}} {unit}"
+        fig.add_scatter(x=ends, y=y, name=name, mode="lines", line=dict(width=2, color=SERIES[i % len(SERIES)]),
+                        hovertemplate=f"{name}<br>{title_x} %{{x|%d %b %Y}}: {fmt}<extra></extra>")
+    if percent:
+        fig.update_layout(yaxis=dict(range=[0, 100], ticksuffix="%", showgrid=True, gridcolor=GRID))
+    else:
+        fig.update_layout(yaxis=dict(rangemode="tozero", showgrid=True, gridcolor=GRID))
+    fig.update_xaxes(tickformat="%b\n%Y")
+    return style(fig, height).to_json()

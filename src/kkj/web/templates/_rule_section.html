@@ -11,7 +11,7 @@
     </div>
     <div class="card-body">
       {% if s.saved %}<div class="alert alert-success py-2">{{ s.saved }}
-        <span class="small">· recommendations use the new rules from the next refresh</span></div>{% endif %}
+        {% if s.section != "Forecast" %}<span class="small">· recommendations use the new rules from the next refresh</span>{% endif %}</div>{% endif %}
       {% if s.error %}<div class="alert alert-danger py-2">{{ s.error }}</div>{% endif %}
       <div class="row g-3">
       {% for r in s.rules %}{% set v = s.current[r.key] %}

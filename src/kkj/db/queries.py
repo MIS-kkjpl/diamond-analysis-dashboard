@@ -33,6 +33,14 @@ def stock_bs_latest(conn):
                          WHERE snapshot_date = (SELECT max(snapshot_date) FROM erp.stock_snapshot_bs)""")
 
 
+def stock_bs_counted(conn):
+    """Latest day of erp.stock_snapshot_bs (all 7 categories, Business Studio's values) with Stockwise's
+    exclusions (excluded groups/products, locations that are not stock) left out: Stock on hand."""
+    return read(conn, f"""SELECT {STOCK_COLUMNS}, stock_category, stock_value FROM erp.stock_snapshot_bs
+                         WHERE snapshot_date = (SELECT max(snapshot_date) FROM erp.stock_snapshot_bs) AND {own_goods()}
+                           AND {in_stock()}""")
+
+
 def stock_on(conn, snapshot_date):
     return read(conn, f"SELECT {STOCK_COLUMNS} FROM erp.stock_snapshot WHERE snapshot_date = :d AND {own_goods()} AND {in_stock()}",
                 d=snapshot_date)
@@ -329,3 +337,68 @@ def ideal_overrides(conn):
     """config.ideal_stock_override: a fixed ideal for a brick group or product (level, key) at a branch or all ('*')."""
     return read(conn, """SELECT level, key, branch, pcs, reason, updated_at, updated_by
                          FROM config.ideal_stock_override""")
+
+
+def _best_dates(conn, dates):
+    """(erp, asof, legacy) lists of the given stock dates, each from its best source."""
+    best = stock_dates(conn)
+    best = best[best["snapshot_date"].isin(pd.to_datetime(pd.Series(list(dates))))]
+    return tuple([d.date() for d in best.loc[best["rank"] == r, "snapshot_date"]] for r in (1, 2, 3))
+
+
+def _counter_rows(columns):
+    return f"""
+        WITH r AS (
+            SELECT {columns}, location FROM erp.stock_snapshot
+            WHERE snapshot_date = ANY(:erp) AND {own_goods()} AND {in_stock()}
+            UNION ALL
+            SELECT {columns}, location FROM stock_hist.snapshot
+            WHERE ((source = 'erp_asof' AND snapshot_date = ANY(:asof)) OR (source = 'csv_legacy' AND snapshot_date = ANY(:legacy)))
+              AND {own_goods()} AND {in_stock()})
+        SELECT r.* FROM r JOIN config.location l USING (location) WHERE l.kind = 'counter'"""
+
+
+def counter_products(conn, dates):
+    """Labels on a showroom counter (location kind 'counter') per stock date, branch, product and category."""
+    erp, asof, legacy = _best_dates(conn, dates)
+    df = read(conn, f"""SELECT snapshot_date, branch, item_class_group, item_name, category, count(*) AS labels
+                       FROM ({_counter_rows('snapshot_date, branch, item_class_group, item_name, category')}) c
+                       GROUP BY 1, 2, 3, 4, 5""",
+              erp=erp, asof=asof, legacy=legacy)
+    df["snapshot_date"] = pd.to_datetime(df["snapshot_date"])
+    return df
+
+
+def counter_labels(conn, dates):
+    """Each label on a showroom counter on the given stock dates, with the brick columns."""
+    erp, asof, legacy = _best_dates(conn, dates)
+    df = read(conn, _counter_rows("""snapshot_date, branch, item_class_group, purity, item_name, category, sub_category,
+                                     dia_wt, gross_wt"""), erp=erp, asof=asof, legacy=legacy)
+    df["snapshot_date"] = pd.to_datetime(df["snapshot_date"])
+    return df.drop(columns="location")
+
+
+def sale_labels(conn, date_from, date_to):
+    """Sale lines as labels (+1 sold, -1 returned) per day, branch, product and category, ERP names as sold.
+    Customer orders flagged so they can be left out."""
+    df = read(conn, f"""SELECT sale_date, branch, item_class_group, item_name, category,
+                              coalesce(order_booked, false) AS order_booked, sum(sign(pcs)) AS labels,
+                              sum(coalesce(dia_wt, 0)) AS carats
+                       FROM sales.v_sales_line
+                       WHERE sale_date >= :a AND sale_date <= :b AND pcs <> 0 AND {own_goods()}
+                       GROUP BY 1, 2, 3, 4, 5, 6""", a=date_from, b=date_to)
+    df["sale_date"] = pd.to_datetime(df["sale_date"])
+    return df
+
+
+def gold_grams_per_piece(conn, date_from, products):
+    """Median gold grams per piece sold, per quarter and product (net weight as recorded, as 18K: × purity / 75)."""
+    df = read(conn, """SELECT date_trunc('quarter', sale_date)::date AS quarter, item_name,
+                              percentile_cont(0.5) WITHIN GROUP (ORDER BY net_wt * coalesce(purity::numeric, 75) / 75) AS grams,
+                              count(*) AS lines
+                       FROM sales.v_sales_line
+                       WHERE pcs > 0 AND net_wt > 0 AND sale_date >= :d AND item_name = ANY(:p)
+                         AND NOT coalesce(order_booked, false)
+                       GROUP BY 1, 2 ORDER BY 1, 2""", d=date_from, p=list(products))
+    df["quarter"] = pd.to_datetime(df["quarter"])
+    return df

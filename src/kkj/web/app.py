@@ -16,7 +16,8 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from kkj import features
-from kkj.web import admin, ai, analytics, auth, exports, lookup, movement, pages, recommendations, sellers
+from kkj.web import (admin, ai, analytics, audit, auth, availability, exports, forecast, lookup, movement, pages,
+                     recommendations, sellers)
 from kkj.web.common import HERE, status, templates, warm
 
 
@@ -25,6 +26,8 @@ async def lifespan(_app):
     """Load the slowest page's data in the background at start-up, so its first visitor does not wait for it."""
     if not features.blocked("/stock-movement"):
         warm(movement.movement_data)
+    if not features.blocked("/availability"):
+        warm(availability.availability_data)
     yield
 
 
@@ -47,10 +50,13 @@ app.include_router(pages.router)
 app.include_router(exports.router)
 app.include_router(analytics.router)
 app.include_router(movement.router)
+app.include_router(availability.router)
+app.include_router(forecast.router)
 app.include_router(admin.router)
 app.include_router(lookup.router)
 app.include_router(sellers.router)
 app.include_router(ai.router)
+app.include_router(audit.router)
 
 
 @app.get("/")

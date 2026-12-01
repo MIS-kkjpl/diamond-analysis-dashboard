@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% import "_audit_status.html" as au %}
+{% block title %}Audit history · Stockwise{% endblock %}
+{% block pretitle %}<a href="/audit">Audit</a>{% endblock %}
+{% block page_title %}History{% endblock %}
+{% block content %}
+<div class="card mb-3">
+<div class="table-responsive">
+<table class="table table-sm table-vcenter card-table">
+  <thead><tr><th>Run</th><th>Started</th><th>By</th><th>Scope</th><th>Version</th><th>As of</th>
+    <th class="text-end">Pass</th><th class="text-end">Fail</th><th class="text-end">Review</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+  <tr>
+    <td>{% if r.status == "done" %}<a href="/audit?run={{ r.run_id }}">#{{ r.run_id }}</a>{% else %}#{{ r.run_id }}{% endif %}</td>
+    <td class="text-nowrap">{{ r.started | date("%d %b %Y %H:%M") }}</td>
+    <td>{{ r.started_by or "" }}</td>
+    <td class="small">{{ [r.scope_branch, r.scope_product] | select | join(" · ") or "all" }}</td>
+    <td class="small">{{ r.audit_version }}{% if r.code_commit %} · {{ r.code_commit }}{% endif %}</td>
+    <td>{{ r.as_of | date }}</td>
+    <td class="text-end">{{ r.pass_n if r.pass_n is not none else "–" }}</td>
+    <td class="text-end">{{ r.fail_n if r.fail_n is not none else "–" }}</td>
+    <td class="text-end">{{ r.review_n if r.review_n is not none else "–" }}</td>
+    <td>{% if r.status == "failed" %}<span class="badge bg-red-lt" title="{{ r.error }}">failed</span>{% else %}{{ r.status }}{% endif %}</td>
+    <td>{% if r.workbook %}<a href="/audit/{{ r.run_id }}.xlsx">Excel</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+
+{% if done | length > 1 %}
+{{ ui.section("Compare runs") }}
+<form method="get" action="/audit/history" class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <select name="a" class="form-select form-select-sm w-auto" aria-label="Run">{% for i in done %}<option value="{{ i }}" {% if i == a %}selected{% endif %}>#{{ i }}</option>{% endfor %}</select>
+  <span>against</span>
+  <select name="b" class="form-select form-select-sm w-auto" aria-label="Earlier run">{% for i in done %}<option value="{{ i }}" {% if i == b %}selected{% endif %}>#{{ i }}</option>{% endfor %}</select>
+  <button class="btn btn-sm" type="submit">Compare</button>
+</form>
+<div class="card mb-3">
+  {% if diff %}
+  <div class="table-responsive">
+  <table class="table table-sm table-vcenter card-table">
+    <thead><tr><th>Product</th><th>Branch</th><th>Metric</th><th>#{{ b }}</th><th>#{{ a }}</th><th class="text-end">Audit before</th>
+      <th class="text-end">Audit now</th><th class="text-end">Dashboard now</th><th>Reason</th></tr></thead>
+    <tbody>{% for r in diff %}
+      <tr><td>{{ r.product }}</td><td>{{ (r.branch or "").split(" / ")[0] }}</td><td>{{ r.metric }}</td>
+        <td>{% if r.before %}{{ au.badge(r.before) }}{% else %}<span class="text-secondary">not in run</span>{% endif %}</td>
+        <td>{% if r.now %}{{ au.badge(r.now) }}{% else %}<span class="text-secondary">not in run</span>{% endif %}</td>
+        <td class="text-end">{{ r.audit_before }}</td><td class="text-end">{{ r.audit_now }}</td><td class="text-end">{{ r.dashboard_now }}</td>
+        <td class="small">{{ r.reason or "" }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% if diff_total > limit %}<div class="card-footer small text-secondary">First {{ limit }} of {{ "{:,}".format(diff_total) }}</div>{% endif %}
+  {% elif a == b %}<div class="card-body text-secondary">Pick two different runs.</div>
+  {% else %}<div class="card-body text-secondary">No status changed between #{{ b }} and #{{ a }}.</div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

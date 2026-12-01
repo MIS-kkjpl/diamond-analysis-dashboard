@@ -65,7 +65,7 @@ SALES_DATES = ["sale_date", "latest_txn_date", "labeling_date"]
 
 # Legacy stock CSVs have the export's columns except these three
 STOCK_COLUMNS = {k: v for k, v in EXCEL_TO_DB.items()
-                 if k not in ("Branch", "Taxableamount", "Othercharges")}
+                 if k not in ("Branch", "Taxableamount", "Othercharges", "Huid")}
 STOCK_COLUMNS["Age"] = "age_days_reported"
 
 

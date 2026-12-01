@@ -15,6 +15,15 @@
   ],
   "not_loaded_groups": ["Customer Diamond"]
  },
+ "not_in_business_studio": {
+  "_about": "Labels kept in Stockwise but left out of Business Studio's files (value far above rate x weight in the ERP); listed on Stock by category.",
+  "barcodes": ["PUK0506", "PUK0724", "801-A1318"]
+ },
+ "platinum_gold": {
+  "_about": "Gold inside platinum pieces is priced at the day's 18K rate (as Business Studio's platinum file does) when the ERP stone line's non-diamond part costs under max_rate_per_g a gram; diamond carats -> grams at grams_per_carat.",
+  "grams_per_carat": 0.2,
+  "max_rate_per_g": 20000
+ },
  "location_names": {
   "_about": "ERP locations Business Studio shows under another name",
   "OH Counter": "PERNIAS"

@@ -1,0 +1,4 @@
+<div class="alert alert-info d-flex align-items-center gap-2 mb-0" hx-get="/audit/progress" hx-trigger="every 3s" hx-swap="outerHTML">
+  <div class="spinner-border spinner-border-sm" role="status"></div>
+  <div>Audit #{{ running.run_id }} running{% if running.scope_branch or running.scope_product %} ({{ [running.scope_branch, running.scope_product] | select | join(" · ") }}){% endif %}: {{ running.step or "starting" }}</div>
+</div>

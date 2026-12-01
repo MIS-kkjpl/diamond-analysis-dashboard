@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ item }} · Forecast · Stockwise{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>{% endblock %}
+{% block pretitle %}<a href="/forecast">Forecast</a>{% endblock %}
+{% block page_title %}{{ item }}{% endblock %}
+{% block content %}
+<div id="page">
+{% if empty %}
+<div class="empty"><p class="empty-title">No forecast for this product</p>
+  <p class="empty-subtitle text-secondary"><a href="/forecast">All products</a></p></div>
+{% else %}
+<div class="small text-secondary mb-3">Sales to {{ sales_to }} · stock on {{ as_of | date }}</div>
+<div class="row row-cards mb-3">{% for k in kpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
+<div class="mb-3">{{ ui.chart("c-fc", fig, "Pieces sold a month", "dotted lines: Dhanteras") }}</div>
+{% if t_items %}<div class="mb-3">{{ ui.table_card("By product", t_items) }}</div>{% endif %}
+<div class="mb-3">{{ ui.table_card("By ct band", t_band) }}</div>
+<div class="card mb-3">
+  <details>
+    <summary class="card-header"><h3 class="card-title">By ct band and category</h3></summary>
+    {{ ui.data_table(t_cells) }}
+  </details>
+</div>
+{% if n_thin %}
+<p class="small text-secondary mb-3">Few sales: {{ n_thin }} ct band and category {{ "cell" if n_thin == 1 else "cells" }} with stock sold under {{ min_cell }} pieces · {{ thin_pcs | num }} pcs, {{ thin_value | money }} in stock · too few sales to judge cover.</p>
+{% endif %}
+<div class="card mb-3">
+  <details>
+    <summary class="card-header"><h3 class="card-title">How it's worked out</h3></summary>
+    <div class="card-body small">
+      <p class="mb-2">Method: <b>{{ r.method }}</b> · {{ "%.0f" | format(r.accuracy) }}% accurate on the next {{ horizon }} months' total over the last {{ r.tests }} months · bias {{ "%+.0f" | format(r.bias) }}% · ct band split {{ "%.0f" | format(band_acc) }}%.</p>
+    </div>
+    {{ ui.data_table(t_methods) }}
+    <div class="card-body small pb-0"><b>{{ r.method }}: forecast {{ horizon }} months ahead, last 12 tests</b></div>
+    {{ ui.data_table(t_last) }}
+  </details>
+</div>
+{% endif %}
+</div>
+{% endblock %}

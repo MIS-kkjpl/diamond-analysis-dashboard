@@ -8,8 +8,9 @@ CREATE TABLE IF NOT EXISTS erp.stock_snapshot_bs (
     pull           text NOT NULL,
     PRIMARY KEY (snapshot_date, barcode)
 );
--- Business Studio's value: ERP Item Amt + Other Charges
+-- Business Studio's value: ERP Item Amt + Other Charges (Stone Mala: Item Amt alone)
 ALTER TABLE erp.stock_snapshot_bs ADD COLUMN IF NOT EXISTS stock_value numeric(16,2);
+ALTER TABLE erp.stock_snapshot_bs ADD COLUMN IF NOT EXISTS huid text;
 CREATE INDEX IF NOT EXISTS ix_stock_snapshot_bs_category ON erp.stock_snapshot_bs (snapshot_date, stock_category);
 GRANT SELECT ON erp.stock_snapshot_bs TO powerbi_reader;
 RESET ROLE;

@@ -95,6 +95,10 @@ a:hover { color: #123d38; }
 .st-phase_out::before, .dot-phase_out { background: var(--sw-bad); }
 .st-keep::before, .dot-keep { background: #9aa1ac; }
 .st-unproven::before, .dot-unproven { background: transparent; box-shadow: inset 0 0 0 1.5px #9aa1ac; }
+.st-cover-low::before { background: var(--sw-bad); }
+.st-cover-ok::before { background: var(--sw-good); }
+.st-cover-high::before { background: var(--sw-warn); }
+.st-cover-none::before, .st-cover-few::before { background: transparent; box-shadow: inset 0 0 0 1.5px #9aa1ac; }
 
 /* filters */
 .filter-bar { border-radius: var(--sw-radius); }
@@ -109,16 +113,65 @@ a:hover { color: #123d38; }
                             color: var(--sw-text); background: #fff; }
 .chips .btn-check:checked + label { background: var(--sw-ink); border-color: var(--sw-ink); color: #fff; }
 
-/* tables */
-.card-table thead th { background: #fafbfc; color: var(--sw-muted); font-weight: 500; font-size: .72rem; letter-spacing: .04em;
-                       text-transform: uppercase; border-bottom: 1px solid var(--sw-line); }
-.card-table.table-striped > tbody > tr:nth-of-type(odd) > * { --tblr-table-accent-bg: transparent; }
-.card-table tbody tr:hover > * { background: #f8f9fa; }
-.card-table td { vertical-align: middle; border-color: #eef0f3; }
-th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+/* tables: one look for every table in the app */
+.card-table { --row-bg: #fff; margin: 0; font-variant-numeric: tabular-nums; }
+.card-table > :not(caption) > * > * { padding: .44rem .75rem; background: var(--row-bg); }
+.card-table > :not(caption) > * > :first-child { padding-left: 1rem; }
+.card-table > :not(caption) > * > :last-child { padding-right: 1rem; }
+.card-table thead th { background: #f7f8fa; color: #586073; font-weight: 600; font-size: .7rem; letter-spacing: .045em;
+                       text-transform: uppercase; line-height: 1.25; vertical-align: bottom; white-space: normal;
+                       border-bottom: 1px solid var(--sw-line); padding-top: .55rem; padding-bottom: .5rem; }
+.card-table thead th.text-end { text-align: right; }
+.card-table tbody td { vertical-align: middle; border-color: #eef0f3; color: var(--sw-text); }
+.card-table tbody tr:last-child > * { border-bottom: 0; }
+.card-table tbody tr:hover { --row-bg: #f5f8f7; }
+.card-table td.text-end { white-space: nowrap; }
+.card-table .is-quiet { color: #a2a9b4 !important; }
+.card-table tr.row-total > * { --row-bg: #f7f8fa; font-weight: 600; color: var(--sw-ink); border-top: 1px solid #cfd4dc; }
+.card-table tr.row-total .is-quiet { color: #a2a9b4; font-weight: 400; }
+/* group headings over a set of columns ("Sold month to date" over pieces / % / % of value) */
+.card-table thead tr.th-groups th { border-bottom: 0; padding-bottom: 0; color: var(--sw-ink); letter-spacing: .03em; }
+.card-table thead tr.th-groups th.th-group { text-align: center; }
+.card-table thead tr.th-groups th.th-group::after { content: ""; display: block; margin: .3rem .1rem 0; border-bottom: 1px solid #cfd4dc; }
+/* sortable headings */
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--sw-ink); }
+th.sortable.sorted-asc, th.sortable.sorted-desc { color: var(--sw-accent); }
 th.sortable.sorted-asc::after { content: " ↑"; }
 th.sortable.sorted-desc::after { content: " ↓"; }
-.table-tools { background: #fff; }
+/* sortable tables keep each row on one line; long text is cut (full text on hover) */
+.card-table.js-table td { white-space: nowrap; max-width: 26rem; overflow: hidden; text-overflow: ellipsis; }
+.card-table.js-table thead th { min-width: 5rem; max-width: 12rem; }
+.card-table.js-table thead th:first-child { max-width: none; }
+.card-table.js-table thead tr.th-groups th { max-width: none; }
+/* wide tables: the first column stays in view, a soft edge shows there is more to the right */
+.table-responsive { position: relative; }
+.table-responsive.is-wide .card-table > :not(caption) > tr > :first-child,
+.table-responsive.is-wide .card-table > * > tr > :first-child { position: sticky; left: 0; z-index: 1; }
+.table-responsive.is-wide:not(.at-start) .card-table > * > tr > :first-child { box-shadow: 1px 0 0 var(--sw-line), 6px 0 8px -6px rgba(22, 27, 36, .18); }
+.table-responsive.is-wide .card-table thead tr.th-groups > :first-child { box-shadow: none; }
+.table-responsive.is-wide:not(.at-end) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), rgba(0,0,0,.25));
+                                          mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), rgba(0,0,0,.25)); }
+/* table tools: search, count and CSV sit in the card header */
+.table-tools { display: flex; align-items: center; gap: .5rem; font-size: .8rem; color: var(--sw-muted); }
+.table-tools.in-header { margin-left: auto; padding-left: 1rem; }
+.table-tools.as-bar { padding: .45rem 1rem; border-bottom: 1px solid var(--sw-line); justify-content: flex-end; background: #fff; }
+.table-tools .tt-search { width: 13rem; }
+.table-tools.as-bar .tt-search { margin-right: auto; }
+.table-tools .tt-search .form-control { height: 1.85rem; font-size: .8rem; background: #f5f6f8; border-color: transparent; }
+.table-tools .tt-search .form-control:focus { background: #fff; border-color: #9fbfba; box-shadow: none; }
+.table-tools .tt-count { white-space: nowrap; }
+.table-tools .tt-count:empty { display: none; }
+.table-tools .csv { padding: .2rem .45rem; font-size: .8rem; }
+.card-header:has(> .table-tools) { display: flex; flex-wrap: wrap; align-items: center; row-gap: .5rem; }
+.table-more { display: flex; justify-content: center; gap: .4rem; padding: .55rem; border-top: 1px solid var(--sw-line); }
+@media (max-width: 575.98px) {
+  .table-tools.in-header:has(.tt-search) { margin-left: 0; padding-left: 0; width: 100%; }
+  .card-header:has(> .table-tools) { flex-wrap: nowrap; }
+  .card-header:has(> .table-tools .tt-search) { flex-wrap: wrap; }
+  .table-tools .tt-search { flex: 1 1 auto; width: auto; }
+  .card-table.js-table td { max-width: 16rem; }
+}
 
 /* ── recommendation cards ── */
 .rec { border-left: 3px solid var(--rec-colour, var(--sw-accent)); }
@@ -154,8 +207,6 @@ th.sortable.sorted-desc::after { content: " ↓"; }
   .sw-section h2 { white-space: normal; }
 }
 .rec-detail .rec-summary { display: block; -webkit-line-clamp: unset; overflow: visible; }
-/* tables stay one line per row (wide tables scroll sideways) */
-.card-table.js-table td, .card-table.js-table th { white-space: nowrap; }
 
 /* ── Tom Select (searchable pickers) ──
    Its Bootstrap 5 theme reads Bootstrap's --bs-* variables; Tabler names them --tblr-*, so without these
@@ -366,7 +417,8 @@ body.sw-ask-open .sw-ask-fab { display: none; }
 .sw-ask-tools .btn-icon .ti { font-size: 1.1rem; }
 
 /* ideal stock editor (_ideal_editor.html) */
-.ideal-table td { white-space: normal !important; }
+.ideal-table td { white-space: normal !important; overflow: visible !important; max-width: none !important; }
+.sw-kpi .sw-kpi-value { white-space: nowrap; font-size: clamp(1.1rem, 1.55vw, 1.4rem); }
 .row-name { font-weight: 500; color: var(--sw-ink); }
 a.row-name { color: var(--sw-accent); }
 .row-sub { font-size: .78rem; color: var(--sw-muted); }

@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 
 from kkj import rules as rules_mod
 from kkj.db import queries as q
+from kkj.erp.stock_categories import load_config as load_categories
 from kkj.metrics import brick_turn as bt
 from kkj.metrics import bs_stock as bs
 from kkj.metrics import core as m
@@ -37,7 +38,7 @@ def _short(b):
 def inventory(request: Request, branch: list[str] = Query(default=[]), group: list[str] = Query(default=[]),
               old_days: int = 365, approval_days: int = 90):
     branch, group = [b for b in branch if b], [g for g in group if g]
-    stock = cached(q.stock_latest).copy()
+    stock = cached(q.stock_bs_counted).copy()      # 7 categories incl. platinum and stones, Business Studio's values
     all_branches = sorted(stock["branch"].dropna().unique())
     all_groups = sorted(stock["item_class_group"].dropna().unique())
     if branch:
@@ -48,7 +49,7 @@ def inventory(request: Request, branch: list[str] = Query(default=[]), group: li
            "branches": all_branches, "groups": all_groups}
     if stock.empty:
         return render(request, "inventory.html", "inventory", empty=True, **ctx)
-    stock["value"] = m.value(stock)
+    stock["value"] = stock["stock_value"].astype(float)
     stock["age_band"] = m.age_bucket(stock["age_days"]).values
     with engine().connect() as conn:
         from kkj.scope import location_kinds
@@ -57,7 +58,7 @@ def inventory(request: Request, branch: list[str] = Query(default=[]), group: li
     total = stock["value"].sum()
     old = stock[stock["age_days"] > old_days]
     approval, transit = stock[stock["where"] == "Approval"], stock[stock["where"] == "In transit"]
-    kpis = [("Stock value", money(total), f"{stock['pcs'].sum():,.0f} pcs", "ti-diamond", "blue"),
+    kpis = [("Stock value", money(total), f"{len(stock):,} labels", "ti-diamond", "blue"),
             (f"Older than {old_days} days", f"{100 * old['value'].sum() / total:.1f}%", money(old["value"].sum()), "ti-hourglass", "orange"),
             ("Median age", f"{stock['age_days'].median():,.0f} days", "since labelling", "ti-clock", "azure"),
             ("On approval", money(approval["value"].sum()), f"{len(approval):,} labels", "ti-user-share", "purple"),
@@ -831,6 +832,16 @@ def stock_categories(request: Request, category: list[str] = Query(default=[]), 
     t_gst = charts.table(gst, {"value": "money", "gst": "money", "with_gst": "money"},
                          {"value": "before GST", "gst": f"GST {bs.GST_RATE:.0%}", "with_gst": "with GST"})
 
+    # labels Business Studio leaves out (config/stock_categories.json), still counted here
+    odd = stock[stock["barcode"].isin(load_categories()["not_in_business_studio"]["barcodes"])]
+    odd = odd.assign(labelled=odd["label_dt"].fillna(odd["labeling_date"]), value=odd["stock_value"].astype(float))
+    odd = odd.sort_values("value", ascending=False)[["barcode", "item_name", "location", "labelled", "net_wt", "value"]]
+    if len(odd):
+        odd = pd.concat([odd, pd.DataFrame({"barcode": ["Total"], "value": [odd["value"].sum()]})], ignore_index=True)
+        odd["with_gst"] = odd["value"] * (1 + bs.GST_RATE)
+    t_odd = charts.table(odd, {"labelled": "date", "net_wt": "dec", "value": "money", "with_gst": "money"},
+                         {"item_name": "item", "net_wt": "net wt", "value": "before GST", "with_gst": "with GST"}) if len(odd) else None
+
     # category × branch, showrooms first
     pv = u.pivot_table(index="branch", columns="stock_category", values="value", aggfunc="sum", fill_value=0)
     pv = pv.reindex(columns=[k for k in CATEGORY_LABELS if k in pv.columns]).rename(columns=CATEGORY_LABELS)
@@ -845,7 +856,7 @@ def stock_categories(request: Request, category: list[str] = Query(default=[]), 
     return render(
         request, "stock_categories.html", "stock_categories", empty=False, as_of=stock["snapshot_date"].iloc[0],
         f={"category": category, "branch": branch}, categories=list(CATEGORY_LABELS.values()), branches=all_branches,
-        cards=cards, total=total, t_branch=t_branch, t_gst=t_gst, gst_rate=bs.GST_RATE, scope=", ".join(category) or "All categories",
+        cards=cards, total=total, t_branch=t_branch, t_gst=t_gst, t_odd=t_odd, gst_rate=bs.GST_RATE, scope=", ".join(category) or "All categories",
         wt_title="Stone weight (net wt)" if stoney else "Diamond weight (stone and stone mala left out)" if not picked or set(picked) & {"stone", "stone_mala"} else "Diamond weight",
         t_wt=_band_table(v if stoney else v[~v["stock_category"].isin(["stone", "stone_mala"])], "wt_band", wt_order), t_amt=_band_table(v, "amt_band", bs.AMT_BANDS),
         t_age=_band_table(v, "age_band", bs.AGE_BANDS), t_pattern=_band_table(v, "pattern"),

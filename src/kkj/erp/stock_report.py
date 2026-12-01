@@ -93,7 +93,10 @@ EXCEL_TO_DB = {
     "DaysFromBranchIn": "days_from_branch_in",
     "Taxableamount": "taxable_amount",
     "Othercharges": "other_charges",
+    "Huid": "huid",
 }
+# Headers older exports lack (Huid = hallmark ID, added by the ERP Nov 2026): not required, NULL when absent
+OPTIONAL_HEADERS = {"Huid"}
 # Column types (DB names, matching sql/schema.sql); every other column is text
 INT_COLUMNS = ["sr_no", "label_no", "dia_pcs", "age_days", "days_from_branch_in"]
 DECIMAL_COLUMNS = ["purity", "pcs", "gross_wt", "net_wt", "dia_wt", "cst_wt", "dia_amt",
@@ -259,7 +262,7 @@ def fill_from_details(session, filters, report_id, raw_path):
         return
     hdr = hits[0]
     header = [v.strip() if isinstance(v, str) else None for v in x.loc[hdr]]
-    missing = [h for h in EXCEL_TO_DB if h not in header]
+    missing = [h for h in EXCEL_TO_DB if h not in header and h not in OPTIONAL_HEADERS]
     if not missing or set(missing) - FILL_FROM_DETAILS.keys():
         return                                     # complete, or a real layout change: clean_export reports it
     total_idx = next(i for i in x.index[hdr + 1:]
@@ -392,7 +395,7 @@ def clean_export(raw_xlsx_path, stepA_json_path):
 
     # Match the header to EXCEL_TO_DB; columns without a header must be empty
     unknown = [h for h in header if h and h not in EXCEL_TO_DB]
-    missing = [h for h in EXCEL_TO_DB if h not in header]
+    missing = [h for h in EXCEL_TO_DB if h not in header and h not in OPTIONAL_HEADERS]
     if unknown or missing:
         raise ErpError(f"Export layout changed. Unknown columns: {unknown}; missing: {missing}. "
                        "Update EXCEL_TO_DB (and sql/schema.sql).")

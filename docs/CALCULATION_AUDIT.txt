@@ -1,0 +1,392 @@
+===============================================================================
+STOCKWISE - CALCULATION AUDIT
+Independent check of the dashboard's numbers
+===============================================================================
+
+Audit version : 1.0
+Built         : 26 Nov 2026, branch calc-audit (not yet merged to main)
+Where         : Stockwise sidebar > Admin > Audit   (/audit)
+Command line  : python -m kkj.audit [--branch NAME] [--product NAME]
+
+
+-------------------------------------------------------------------------------
+1. WHAT THE AUDIT IS
+-------------------------------------------------------------------------------
+
+The audit recalculates the main stock figures from the raw stock and sales
+tables, using its own SQL and its own arithmetic, and compares each figure
+with what the dashboard shows. Every compared value gets one of three results:
+
+  PASS    the two values agree within the allowed tolerance and nothing about
+          the row needs a person to look at it.
+
+  FAIL    the two values differ by more than the tolerance. A mismatch is
+          always FAIL, even if the row also has a review note.
+
+  REVIEW  the values agree, but something about the row needs a person:
+          an input is missing, the data is too short, a formula has a known
+          ambiguity, or the dashboard has no value to compare. The reason
+          column says which.
+
+Why it is "independent": the audit code is not allowed to import the app's
+calculation code (kkj.metrics, kkj.brain, kkj.db.queries, kkj.scope, kkj.web).
+If the app has a bug, the audit should not inherit it. The single exception is
+dashboard_side.py, whose only job is to collect the figures exactly as the
+pages produce them. A test (tests/test_calc_audit.py) scans the imports and
+fails if this rule is broken.
+
+Safety: the audit reads production data as powerbi_reader inside a READ ONLY
+transaction, so it cannot change stock, sales or settings. It writes only to
+its own schema "audit" (as dashboard_app) and to an Excel file under
+data/audit/. The nightly job is not touched.
+
+
+-------------------------------------------------------------------------------
+2. WHAT IS CHECKED (14 METRICS)
+-------------------------------------------------------------------------------
+
+Per product x branch (Stock movement page):
+
+  Metric                      Tolerance    How the audit calculates it
+  --------------------------  -----------  ------------------------------------
+  Current stock (pcs)         exact        selling units at the branch on the
+                                           stock date (a multi-label set = 1)
+  Sold 3 months               exact        net units sold (returns count -1)
+  Sold 6 months               exact        same, 6-month window
+  Sold 12 months              exact        same, 12-month window
+  Average held (12 months)    +/- 0.001    mean units over the 26 fortnight
+                                           snapshots, zeros included
+  Weighted demand / month     +/- 0.01     w3 x S3/3 + w6 x S6/6 + w12 x S12/12
+                                           (weights 50/30/20), never below 0
+  Days of stock               +/- 1 day    pcs / (WD / 30.4375)
+  Holding days                +/- 1 day    365 x average held / sold 12 months
+  Reorder point               exact        smallest n where P(demand <= n) >=
+                                           service level, demand over the cover
+                                           days (Poisson, or negative binomial
+                                           when the spread > 1)
+  Safety stock                +/- 0.01     reorder point - mean demand over the
+                                           cover days
+  Stock turn (movement)       +/- 0.005    sold 12 months / average held
+
+Per product x branch (Ideal stock page):
+
+  Ideal stock                 exact        largest of: pieces for demand,
+                                           display minimum, pieces for choice
+                                           (with the showroom "held choice"
+                                           step and floor branches applied)
+  Excess stock                exact        held - ideal when status is
+                                           "reduce", otherwise 0
+
+Per brick group (Stock turn page):
+
+  Stock turn (weighted)       +/- 0.005    turn over 3, 6 and 12-month windows
+                                           (6 / 13 / 26 fortnights), each
+                                           annualised by its saved season
+                                           share, blended by the settings'
+                                           weights; falls back to the longest
+                                           window with enough history
+
+Special values: "no sale" (stock but no demand, shown as infinity) only
+matches "no sale"; a blank only matches a blank.
+
+
+-------------------------------------------------------------------------------
+3. HOW A RUN WORKS
+-------------------------------------------------------------------------------
+
+Step 1 - Pick the "as of" date
+  The latest day whose sales are final (an ERP sales load covered it and
+  finished after the day ended, never today) and that has a stock snapshot.
+  The stock date is the latest snapshot on or before that day.
+
+Step 2 - Read the data (read-only)
+  Stock     erp.stock_snapshot (daily load) and stock_hist.snapshot (ERP
+            as-on pulls, legacy files). Per date, the best source is used:
+            daily > as-on > legacy.
+  Sales     sales.v_sales_line, about 15 months back. A return without a
+            barcode takes the barcode of the sale it reverses.
+  Settings  config.setting (stored values win; missing keys use the
+            documented default from kkj.rules), config.location,
+            config.branch, config.stock_param, config.ideal_stock_override.
+  Saved     brain.ideal_stock and brain.brick_turn (what the nightly run
+            stored and the pages read).
+  Excluded groups/products and locations that do not count as stock are
+  left out, the same way Settings describes.
+
+Step 3 - Build selling units
+  A single label = 1 unit. All labels of one multi-label set (set id =
+  known prefix + number, e.g. DPS123, SDRN45) on the same date = 1 unit,
+  named after the set type and placed at the branch of its main piece
+  (not a loose stone; the most valuable). Sales lines take the product,
+  purity and weights from the piece's stock label when it was ever stocked.
+  Customer-order lines are left out of the movement figures when the
+  setting fc_exclude_orders is on.
+
+Step 4 - Recalculate
+  Stock movement figures, ideal stock (decision step), weighted turn.
+  Each step is written to a "trace": inputs, source table, date range,
+  formula with the actual numbers filled in, and the result.
+
+Step 5 - Collect the dashboard's figures
+  Through the Stock movement page's own loader and the saved brain tables.
+  If a load finished during the run (dashboard date != audit date) the run
+  stops and asks to be run again.
+
+Step 6 - Compare, reconcile, test edge cases, save
+  Comparison rows, reconciliation of every snapshot date and every calendar
+  month of sales, edge cases, review items. Saved to schema audit and to an
+  Excel workbook.
+
+A full run takes about 75 seconds. Choosing a branch or product narrows what
+is compared, but the inputs are still read in full, so the numbers are the
+same as on a full run.
+
+
+-------------------------------------------------------------------------------
+4. RECONCILIATION (THE TOTALS BEHIND THE NUMBERS)
+-------------------------------------------------------------------------------
+
+Before trusting per-product figures, the audit checks the totals they are
+built from:
+
+  Stock snapshots     For every snapshot date used (stock date + 26
+                      fortnights): source table, labels in source, label
+                      rows kept after exclusions, audit units, dashboard
+                      units. Fortnights with no snapshot are listed as REVIEW.
+
+  Sales by month      For each of the last 13 calendar months: sale lines,
+                      raw net pieces, audit units, dashboard units.
+
+  Monthly sales by    The same, per product x branch x month (the "Monthly
+  product x branch    sales" sheet).
+
+
+-------------------------------------------------------------------------------
+5. EDGE CASES (MADE-UP PRODUCTS WITH HAND-WORKED ANSWERS)
+-------------------------------------------------------------------------------
+
+Nine small invented cases are run through BOTH the audit's arithmetic and the
+app's own functions, and both are compared with an answer worked out by hand.
+Assumptions: weights 50/30/20, a month = 30.4375 days, cover 52 days, Poisson
+spread, 80% service.
+
+  Case                  Inputs                         Expected
+  --------------------  -----------------------------  ------------------------
+  Zero sales            5 held, nothing sold           WD 0, days inf, ROP 0
+  Zero stock            0 held, 6 sold in 3m           WD 1.4, days 0, ROP 4
+  Negative stock        a label with -1 piece          REVIEW (counted as +1)
+  Missing months        3 sold in months 7-12 only     WD 0.05, 1,217.5 days
+  New product           first sold 2 months ago, 4     WD 0.933, ROP 3 (REVIEW)
+  Very low sales        1 sold in 12 months, 2 held    WD 0.0167, holding 730
+  Festival spike        30 / 32 / 36 sold, 10 held     WD 7.2, ROP 15 (info)
+  No snapshots          4 sold, never in the grid      holding 0 (REVIEW)
+  Returns exceed sales  net -2 in 3 months             WD clipped to 0
+
+Each case checks 4 measures (WD, days of stock, holding days, reorder point):
+36 checks in all.
+
+
+-------------------------------------------------------------------------------
+6. DECISIONS AND ASSUMPTIONS (APPROVED 26 NOV 2026)
+-------------------------------------------------------------------------------
+
+  Safety stock       reorder point - average demand over the cover days.
+                     The dashboard does not show it, so the dashboard side is
+                     derived from its own reorder point and weighted demand.
+
+  Excess stock       held - ideal, only where the status is "reduce"
+                     (outside +/- ideal_band_pct and at least
+                     ideal_min_change_pcs); otherwise 0.
+
+  Stock turn         Both turns are audited: the Stock movement page's
+                     (sold 12m / average held) and the Stock turn page's
+                     weighted turn per brick group.
+
+  Ideal stock        Only the decision step is checked (from the saved
+                     forecast onwards). The forecast itself is an input and
+                     is NOT independently verified.
+
+  Season shares      Used to annualise the weighted turn; taken as saved,
+                     not independently verified.
+
+  Missing fortnights Average held uses the fortnights that have a snapshot;
+                     fewer than 20 of 26 -> REVIEW.
+
+  No ideal-stock row The dashboard falls back to replacement + review days,
+                     Poisson spread and grade C service -> REVIEW.
+
+  New products       First stocked or sold under 12 months ago -> REVIEW,
+                     because 12-month demand is divided by 12 although it
+                     covers less time.
+
+  Festival spikes    Last 3 months > 60% of 12 months' sales: shown as
+                     information only, never FAIL.
+
+  Negative stock     A label row with negative pieces still counts as one
+                     unit on the dashboard -> REVIEW.
+
+  Rounding           Whole-piece results are rounded half up in the audit;
+                     a difference of exactly one piece at a .5 could be the
+                     app's round-half-to-even.
+
+
+-------------------------------------------------------------------------------
+7. FIRST RESULTS (FULL RUN #2, 26 NOV 2026)
+-------------------------------------------------------------------------------
+
+  As of: 23 Nov 2026 | Stock date: 19 Nov 2026
+  Saved ideal stock: 24 Nov 2026 | Saved stock turn: 24 Nov 2026
+  Product x branch rows audited: 328
+
+  Metric                          PASS   FAIL   REVIEW   Rows
+  ------------------------------  -----  -----  -------  -----
+  Current stock (pcs)               328      0        0    328
+  Sold 3 months                     328      0        0    328
+  Sold 6 months                     328      0        0    328
+  Sold 12 months                    328      0        0    328
+  Average held (12 months)          328      0        0    328
+  Weighted demand / month           185      0      143    328
+  Days of stock                     185      0      143    328
+  Holding days                      287      0       41    328
+  Reorder point                     185      0      143    328
+  Safety stock                      185      0      143    328
+  Ideal stock                       702      0        0    702
+  Excess stock                      702      0        0    702
+  Stock turn (movement)             287      0       41    328
+  Stock turn (weighted, group)      992      0      496  1,488
+  ------------------------------  -----  -----  -------  -----
+  ALL METRICS                     5,350      0    1,150  6,500
+
+  Reconciliation : 39 / 39 snapshot dates and months PASS
+                   1,049 / 1,049 product x branch x month rows PASS
+  Edge cases     : audit 36 / 36 and dashboard 36 / 36 match the hand answers
+
+  Why rows are in REVIEW (none of these are mismatches):
+    568  first stocked or sold under 12 months ago
+    438  weighted turn: no blended turn, fell back to the 12-month turn
+     82  sold but never in stock in the 26 fortnights (average held 0)
+     58  weighted turn: no blended turn (new brick group)
+      4  new product AND no ideal-stock row (default cover, Poisson, grade C)
+
+  Findings to act on:
+    - Settings wd_w3, wd_w6, wd_w12, trend_pct and trend_min_pcs are not
+      stored in config.setting. The dashboard and the audit both use the
+      code defaults. Open Settings and save them so the values are explicit.
+    - The saved ideal stock (24 Nov) is from a different date than the
+      Stock movement page's pieces (19 Nov).
+
+  The audit was also tested by planting deliberate errors (mutation tests);
+  it caught them as FAIL.
+
+  Other runs so far: #1 KJ2 / Branch Dharampeth (926 / 0 / 207),
+  #3 product D RING (269 / 0 / 49), #4 Exhibition KJ8 + D RING (7 / 0 / 6).
+
+
+-------------------------------------------------------------------------------
+8. USING THE AUDIT PAGES
+-------------------------------------------------------------------------------
+
+  Audit (/audit)
+    - Run audit: choose a branch and/or product (or leave blank for all) and
+      press "Run audit". Manager role needed. Only one run at a time; the
+      page shows the current step while it runs and reloads when done.
+    - Totals: products audited, Pass, Fail, Review, and counts per metric.
+    - Results table: filter by status, metric, branch, product. FAIL rows
+      first, then REVIEW, then PASS. Shows the first 500; the Excel file has
+      every row.
+    - Download the run's Excel workbook.
+
+  Product working (/audit/product?branch=...&product=...)
+    - Every metric for one product at one branch, with the full working:
+      inputs, source tables, date ranges, formulas with numbers filled in,
+      intermediate values.
+
+  History (/audit/history)
+    - Every run with who started it, scope, version, code commit, dates
+      and counts.
+    - Compare any two runs: lists the rows whose status changed.
+
+
+-------------------------------------------------------------------------------
+9. THE EXCEL WORKBOOK (data/audit/calc_audit_run<N>_<date>.xlsx)
+-------------------------------------------------------------------------------
+
+  Summary                 Run details, dates, scope, counts per metric,
+                          tolerances, edge-case score
+  Failed and incomplete   Every FAIL and REVIEW row
+  Review                  Assumptions, settings not stored, data gaps
+  Comparison              Every compared value: dashboard, audit, difference,
+                          % difference, tolerance, status, reason, info
+  Trace                   The working behind every value
+  Reconciliation          Snapshot dates and calendar months
+  Monthly sales           Per product x branch x month
+  Edge cases              The nine hand-worked cases
+
+
+-------------------------------------------------------------------------------
+10. WHERE THINGS ARE STORED
+-------------------------------------------------------------------------------
+
+Database schema "audit" (sql/audit.sql, created in the live DB 26 Nov 2026):
+
+  audit.run      one row per run: status (running / done / failed), current
+                 step, who started it, scope, audit version, code commit,
+                 as-of / stock / ideal / turn dates, counts, summary,
+                 review items, reconciliation and edge-case results (JSON),
+                 workbook file name, error message if it failed
+  audit.result   one row per compared value (run, metric, branch, product,
+                 dashboard, audit, differences, tolerance, status, reason)
+  audit.trace    the working behind each result, in order
+
+Permissions: powerbi_reader and dashboard_app can read; only dashboard_app
+can write, and only to this schema. Deleting a run deletes its results and
+trace.
+
+
+-------------------------------------------------------------------------------
+11. CODE MAP
+-------------------------------------------------------------------------------
+
+  src/kkj/audit/__init__.py        package notes, AUDIT_VERSION
+  src/kkj/audit/extract.py         read-only SQL against the source tables
+  src/kkj/audit/recalc.py          the audit's own maths (units, WD, days,
+                                   holding, turn, count quantile, ideal
+                                   decision, brick groups, weighted turn)
+  src/kkj/audit/dashboard_side.py  collects the dashboard's figures (the only
+                                   module allowed to call app code)
+  src/kkj/audit/compare.py         tolerances and PASS / FAIL / REVIEW
+  src/kkj/audit/edge.py            the nine hand-worked cases
+  src/kkj/audit/report.py          Excel workbook
+  src/kkj/audit/store.py           saving to and reading from schema audit
+  src/kkj/audit/run.py             execute() and the command line
+  src/kkj/web/audit.py             the Audit pages and Run button
+  src/kkj/web/templates/audit*.html, _audit_status.html,
+  _audit_progress.html             page templates
+  sql/audit.sql                    schema audit
+  tests/test_calc_audit.py         independence, quantile, dates, edge
+                                   cases, tolerances, weighted turn, sets
+  tests/test_web.py                Audit pages render; Run needs a manager
+
+  Small changes to existing files: Audit added as a feature switch
+  (features.py), sidebar item under Admin (base.html), route registered
+  (app.py), POST /audit/run limited to managers (roles.py), audit.sql
+  added to the setup list (settings.py).
+
+
+-------------------------------------------------------------------------------
+12. LIMITS AND NEXT STEPS
+-------------------------------------------------------------------------------
+
+  Not independently verified: the demand forecast and the season shares
+  (both are inputs saved by the nightly run).
+
+  Not yet covered: sales/revenue pages, salesperson scorecard, Business
+  Studio stock-by-category values, markdown and transfer suggestions.
+
+  When the audit's rules or arithmetic change, raise AUDIT_VERSION in
+  src/kkj/audit/__init__.py so history shows which version produced each run.
+
+  Status: on branch calc-audit, not committed, not merged. To be tested
+  locally before anything goes to main.
+
+===============================================================================

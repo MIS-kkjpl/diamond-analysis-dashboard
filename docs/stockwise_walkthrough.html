@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stockwise Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --ink: #161b24; --ink-2: #222a36; --ink-text: #c9d1dc; --ink-muted: #8792a2;
+  --teal: #1d5c55; --teal-soft: #e5f0ee; --mark: #5fb3a6;
+  --bg: #f3f4f6; --paper: #ffffff; --text: #1c232d; --muted: #5d6877; --line: #e1e5ea;
+  --green: #2f7d4f; --green-soft: #e6f3eb; --orange: #b4621a; --orange-soft: #fbefe3;
+  --red: #b23b3b; --red-soft: #f8e7e7; --blue: #2d5f9a; --blue-soft: #e7eef8;
+  --yellow: #8a6d00; --yellow-soft: #fbf4d9; --purple: #6b4aa0; --purple-soft: #efe9f8;
+  --grey-soft: #eef0f3;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1319; --paper: #171c24; --text: #e4e8ee; --muted: #9aa5b4; --line: #2a323e;
+  --teal: #5fb3a6; --teal-soft: #1b2e2c; --green-soft: #1a2d22; --orange-soft: #33251a; --red-soft: #341d1e;
+  --blue-soft: #1a2536; --yellow-soft: #2f2a15; --purple-soft: #261f33; --grey-soft: #222932;
+  --green: #6cc293; --orange: #e3a062; --red: #e38282; --blue: #87aee0; --yellow: #d9bb4d; --purple: #b79be0;
+}}
+:root[data-theme="dark"] {
+  --bg: #0f1319; --paper: #171c24; --text: #e4e8ee; --muted: #9aa5b4; --line: #2a323e;
+  --teal: #5fb3a6; --teal-soft: #1b2e2c; --green-soft: #1a2d22; --orange-soft: #33251a; --red-soft: #341d1e;
+  --blue-soft: #1a2536; --yellow-soft: #2f2a15; --purple-soft: #261f33; --grey-soft: #222932;
+  --green: #6cc293; --orange: #e3a062; --red: #e38282; --blue: #87aee0; --yellow: #d9bb4d; --purple: #b79be0;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "IBM Plex Sans", system-ui, sans-serif; }
+a { color: var(--teal); }
+.layout { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--ink); color: var(--ink-text); padding: 20px 0 40px; }
+.toc .brand { display: flex; align-items: center; gap: 10px; padding: 0 20px 16px; font-weight: 600; font-size: 17px; color: #fff; }
+.mark { width: 14px; height: 14px; background: var(--mark); transform: rotate(45deg); border-radius: 2px; display: inline-block; }
+.toc .grp { text-transform: uppercase; font-size: 10.5px; letter-spacing: .08em; color: var(--ink-muted); padding: 14px 20px 4px; }
+.toc a { display: block; padding: 4px 20px; color: var(--ink-text); text-decoration: none; font-size: 13.5px; }
+.toc a:hover { background: var(--ink-2); color: #fff; }
+.toc a span { color: var(--ink-muted); font-family: "IBM Plex Mono", monospace; font-size: 11px; margin-right: 6px; }
+main { padding: 28px 32px 80px; max-width: 1180px; }
+.topnote { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; color: var(--muted); font-size: 13px; }
+.topnote button { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--paper); color: var(--text); padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+
+/* slides */
+.slide { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; margin: 0 0 28px; padding: 34px 40px 28px; position: relative; scroll-margin-top: 16px; }
+.slide .num { position: absolute; top: 14px; right: 18px; font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: var(--muted); }
+.kicker { text-transform: uppercase; letter-spacing: .09em; font-size: 11.5px; font-weight: 600; color: var(--teal); margin-bottom: 6px; }
+.slide h2 { margin: 0 0 6px; font-size: 27px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+.slide .lede { font-size: 16.5px; color: var(--muted); margin: 0 0 20px; max-width: 62rem; }
+.slide h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
+.slide p { margin: 0 0 10px; }
+.slide ul { margin: 0 0 10px; padding-left: 20px; }
+.slide li { margin: 3px 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cols4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.box { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; background: var(--paper); }
+.box h4 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.box p, .box li { font-size: 14px; }
+.box.tint { background: var(--teal-soft); border-color: transparent; }
+.notes { margin-top: 22px; border-top: 1px dashed var(--line); padding-top: 12px; font-size: 13.5px; color: var(--muted); }
+.notes b { color: var(--text); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: .07em; margin-right: 6px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.8px; margin: 6px 0 10px; }
+.t th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-bottom: 1px solid var(--line); padding: 7px 10px 7px 0; }
+.t td { border-bottom: 1px solid var(--line); padding: 7px 10px 7px 0; vertical-align: top; }
+.t td:first-child { white-space: nowrap; font-weight: 500; }
+.t.wrap td:first-child { white-space: normal; }
+.t tr:last-child td { border-bottom: 0; }
+.btn { display: inline-block; font-size: 12.5px; font-weight: 500; padding: 3px 9px; border-radius: 5px; border: 1px solid var(--line); background: var(--paper); color: var(--text); white-space: nowrap; }
+.btn.pri { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn.ok { background: var(--green); border-color: var(--green); color: #fff; }
+.btn.ghost { border-color: transparent; color: var(--teal); }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.c-green { color: var(--green); } .c-orange { color: var(--orange); } .c-red { color: var(--red); }
+.c-blue { color: var(--blue); } .c-yellow { color: var(--yellow); } .c-purple { color: var(--purple); } .c-grey { color: var(--muted); }
+.pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
+.p-green { background: var(--green-soft); color: var(--green); } .p-orange { background: var(--orange-soft); color: var(--orange); }
+.p-red { background: var(--red-soft); color: var(--red); } .p-blue { background: var(--blue-soft); color: var(--blue); }
+.p-yellow { background: var(--yellow-soft); color: var(--yellow); } .p-purple { background: var(--purple-soft); color: var(--purple); }
+.p-grey { background: var(--grey-soft); color: var(--muted); }
+code, .mono { font-family: "IBM Plex Mono", monospace; font-size: .9em; }
+.formula { font-family: "IBM Plex Mono", monospace; font-size: 13.5px; background: var(--grey-soft); border-radius: 6px; padding: 10px 14px; margin: 8px 0 12px; overflow-x: auto; }
+
+/* title slide */
+.title-slide { background: var(--ink); color: #fff; border: 0; padding: 70px 56px; }
+.title-slide .num { color: var(--ink-muted); }
+.title-slide h1 { font-size: 46px; margin: 18px 0 8px; font-weight: 600; letter-spacing: -.02em; display: flex; align-items: center; gap: 18px; }
+.title-slide h1 .mark { width: 26px; height: 26px; }
+.title-slide .sub { font-size: 20px; color: var(--ink-text); margin-bottom: 36px; }
+.title-slide .meta { color: var(--ink-muted); font-size: 14px; }
+
+/* mock UI */
+.mock { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 13px; background: var(--bg); }
+.mock .bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--paper); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.mock .search { flex: 1; min-width: 160px; border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; color: var(--muted); background: var(--paper); }
+.mock .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--teal); color: #fff; font-size: 11px; display: grid; place-items: center; }
+.callout { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--orange); color: #fff; font-size: 11px; font-weight: 600; flex: none; }
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: start; font-size: 14px; margin-top: 12px; }
+.rec { background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 6px; padding: 12px 14px; }
+.rec .meta { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; align-items: center; }
+.rec .meta .type { color: var(--blue); font-weight: 600; }
+.rec .title { font-weight: 600; font-size: 15px; margin: 4px 0 2px; color: var(--text); }
+.rec .sum { color: var(--muted); font-size: 13px; }
+.rec .money { text-align: right; }
+.rec .money .amt { font-weight: 600; font-size: 18px; }
+.rec .money .what { font-size: 12px; color: var(--muted); }
+.rec .acts { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.kpi { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.kpi .l { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kpi .v { font-size: 19px; font-weight: 600; margin: 2px 0; }
+.kpi .s { font-size: 12px; color: var(--muted); }
+.side-mock { background: var(--ink); color: var(--ink-text); border-radius: 8px; padding: 14px 0; font-size: 13.5px; }
+.side-mock .b { display: flex; gap: 8px; align-items: center; color: #fff; font-weight: 600; padding: 0 16px 10px; }
+.side-mock .g { text-transform: uppercase; font-size: 10px; letter-spacing: .08em; color: var(--ink-muted); padding: 10px 16px 2px; }
+.side-mock .i { padding: 3px 16px; }
+.side-mock .i.on { background: var(--ink-2); color: #fff; border-left: 2px solid var(--mark); padding-left: 14px; }
+svg text { font-family: "IBM Plex Sans", sans-serif; }
+.diagram { width: 100%; height: auto; display: block; margin: 8px 0; }
+.flow { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; margin: 12px 0; }
+.flow .step { flex: 1; min-width: 140px; background: var(--teal-soft); border-radius: 6px; padding: 12px 14px; position: relative; margin-right: 22px; }
+.flow .step:last-child { margin-right: 0; }
+.flow .step:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
+.flow .step h4 { margin: 0 0 4px; font-size: 14px; }
+.flow .step p { margin: 0; font-size: 12.8px; color: var(--muted); }
+.flow .step .n { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--teal); }
+.where { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.where code { background: var(--grey-soft); padding: 1px 6px; border-radius: 4px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: static; height: auto; }
+  main { padding: 16px; }
+  .slide { padding: 24px 18px; }
+  .cols, .cols3, .cols4 { grid-template-columns: 1fr; }
+  .title-slide { padding: 40px 22px; } .title-slide h1 { font-size: 32px; }
+  .t { display: block; overflow-x: auto; }
+}
+@media print {
+  nav.toc, .topnote { display: none; }
+  .layout { display: block; } main { padding: 0; max-width: none; }
+  .slide { page-break-after: always; border: 0; margin: 0; }
+  .notes { display: none; }
+}
+body.hide-notes .notes { display: none; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Slides">
+  <div class="brand"><span class="mark"></span>Stockwise</div>
+  <div class="grp">Start</div>
+  <a href="#s1"><span>01</span>Title</a>
+  <a href="#s2"><span>02</span>What it is</a>
+  <a href="#s3"><span>03</span>Where the numbers come from</a>
+  <a href="#s4"><span>04</span>The screen</a>
+  <a href="#s5"><span>05</span>Controls on every page</a>
+  <a href="#s6"><span>06</span>Who can do what</a>
+  <div class="grp">Recommendations</div>
+  <a href="#s7"><span>07</span>Recommendations page</a>
+  <a href="#s8"><span>08</span>A recommendation card</a>
+  <a href="#s9"><span>09</span>Lifecycle and buttons</a>
+  <a href="#s10"><span>10</span>The 15 kinds</a>
+  <a href="#s11"><span>11</span>Detail page</a>
+  <a href="#s12"><span>12</span>Exports, AI, refresh</a>
+  <a href="#s13"><span>13</span>Outcomes</a>
+  <div class="grp">Ideal stock</div>
+  <a href="#s14"><span>14</span>Ideal stock page</a>
+  <a href="#s15"><span>15</span>How the ideal is worked out</a>
+  <a href="#s16"><span>16</span>Changing an ideal by hand</a>
+  <div class="grp">Stock</div>
+  <a href="#s17"><span>17</span>Stock on hand</a>
+  <a href="#s18"><span>18</span>Stock by category</a>
+  <a href="#s19"><span>19</span>Stock movement</a>
+  <a href="#s20"><span>20</span>Stock movement: sold and new</a>
+  <a href="#s21"><span>21</span>Availability and trend</a>
+  <a href="#s22"><span>22</span>Stock turn</a>
+  <div class="grp">Sales</div>
+  <a href="#s23"><span>23</span>Overview</a>
+  <a href="#s24"><span>24</span>Sales</a>
+  <a href="#s25"><span>25</span>Salespeople</a>
+  <a href="#s26"><span>26</span>Seasons and festivals</a>
+  <a href="#s27"><span>27</span>Insights</a>
+  <div class="grp">Tools</div>
+  <a href="#s28"><span>28</span>Look up</a>
+  <a href="#s29"><span>29</span>Ask Stockwise</a>
+  <div class="grp">Admin</div>
+  <a href="#s30"><span>30</span>Data quality</a>
+  <a href="#s31"><span>31</span>Audit</a>
+  <a href="#s32"><span>32</span>Settings: the tabs</a>
+  <a href="#s33"><span>33</span>Business rules (1)</a>
+  <a href="#s34"><span>34</span>Business rules (2)</a>
+  <a href="#s35"><span>35</span>Users and account</a>
+  <div class="grp">Wrap-up</div>
+  <a href="#s36"><span>36</span>Glossary (1)</a>
+  <a href="#s37"><span>37</span>Glossary (2)</a>
+  <a href="#s38"><span>38</span>A week with Stockwise</a>
+</nav>
+
+<main>
+<div class="topnote">
+  <span>38 slides · each ends with talking points for the presenter</span>
+  <span><button type="button" id="notes-btn">Hide talking points</button> <button type="button" id="theme-btn">Dark / light</button></span>
+</div>
+
+<!-- 1 -->
+<section class="slide title-slide" id="s1"><span class="num">01</span>
+  <div class="kicker" style="color: var(--mark)">Walkthrough</div>
+  <h1><span class="mark"></span>Stockwise</h1>
+  <div class="sub">Inventory &amp; sales intelligence: what every page, button and number means</div>
+  <div class="meta">Stock · Sales · Recommendations · Ideal stock · Admin</div>
+</section>
+
+<!-- 2 -->
+<section class="slide" id="s2"><span class="num">02</span>
+  <div class="kicker">The idea</div>
+  <h2>One place that reads our stock and sales and says what to do next</h2>
+  <p class="lede">Stockwise pulls stock and sales from the ERP, checks them, works out how each product is selling at each branch, and turns that into concrete recommendations with a rupee value. You approve or dismiss each one, and Stockwise follows what happened.</p>
+  <div class="cols3">
+    <div class="box tint"><h4>See</h4><p>Stock by branch, category, age and location; sales by month, branch, item and salesperson; seasons and festivals.</p></div>
+    <div class="box tint"><h4>Decide</h4><p>A list of recommendations (transfer, restock, markdown, clear, buy more, stop stocking…) each with the evidence and the pieces involved.</p></div>
+    <div class="box tint"><h4>Check</h4><p>Every decision is logged with who made it and why, and its outcome is tracked: did the pieces sell, move or stay?</p></div>
+  </div>
+  <h3>What it replaces</h3>
+  <ul>
+    <li>Manual Excel stock and sales reports pulled from the ERP</li>
+    <li>The old separate stock-turn workbook and the Power BI stock report</li>
+    <li>Gut-feel restocking and transfers, with no record of what was decided</li>
+  </ul>
+  <div class="notes"><b>Say</b>Stockwise does not change anything in the ERP. It reads from it, and everything it suggests is acted on by people. The value is that the whole company's stock and sales are judged by the same rules every day.</div>
+</section>
+
+<!-- 3 -->
+<section class="slide" id="s3"><span class="num">03</span>
+  <div class="kicker">Data flow</div>
+  <h2>Where the numbers come from</h2>
+  <p class="lede">Every number traces back to the ERP. Nothing is typed in by hand except settings and decisions.</p>
+  <div class="flow">
+    <div class="step"><div class="n">1</div><h4>ERP</h4><p>Stock report (every label, where it is, value, weights) and sales bills, pulled through the ERP's own reports.</p></div>
+    <div class="step"><div class="n">2</div><h4>Load</h4><p>Stock snapshot for the day and sales lines saved in our database. A failed load never leaves half-written data.</p></div>
+    <div class="step"><div class="n">3</div><h4>Check</h4><p>Totals compared with the ERP, sources compared with each other, stock-flow continuity. Bad snapshots are set aside.</p></div>
+    <div class="step"><div class="n">4</div><h4>Calculate</h4><p>Demand, forecast, ideal stock, stock turn, days of stock, trends, seasons, using the business rules in Settings.</p></div>
+    <div class="step"><div class="n">5</div><h4>Recommend</h4><p>Rules raise recommendations with ₹ impact and evidence. You approve or dismiss; outcomes are followed.</p></div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>What “value” means everywhere</h3>
+      <ul>
+        <li><b>Stock value</b> = ERP Item Amt + other charges, <b>before GST</b> (Business Studio's definition). Stock by category also shows it with 3% GST.</li>
+        <li><b>Sales value</b> = the taxable amount on the bill, before GST.</li>
+        <li>A <b>return</b> is valued at the sale it reverses and counted in the month it came back.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What is left out</h3>
+      <ul>
+        <li>Customers' own items (Customer Diamond group): repairs, exchanges.</li>
+        <li>HO MD Counter and melting stock on Stock on hand.</li>
+        <li>Customer-order sales from demand and forecasts (they are custom work, not counter demand).</li>
+        <li>Anything added to “Leave out” in Settings → Business rules → Scope.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>The top bar of every page tells you how fresh the data is: “Stock 30 Nov · Sales to 29 Nov · Refreshed 2 hours ago”. If those dates look old, the numbers are old. Sales count as “final” for a day only once a load covering it has finished after that day ended.</div>
+</section>
+
+<!-- 4 -->
+<section class="slide" id="s4"><span class="num">04</span>
+  <div class="kicker">Getting around</div>
+  <h2>The screen</h2>
+  <p class="lede">Menu on the left, freshness and search on top, the page below. The same layout on every page.</p>
+  <div class="cols">
+    <div class="side-mock">
+      <div class="b"><span class="mark"></span>Stockwise</div>
+      <div class="i on">Recommendations</div>
+      <div class="i">Ideal stock</div>
+      <div class="g">Stock</div>
+      <div class="i">Stock on hand</div><div class="i">Stock by category</div><div class="i">Stock movement</div>
+      <div class="i">Availability and trend</div><div class="i">Stock turn</div>
+      <div class="g">Sales</div>
+      <div class="i">Overview</div><div class="i">Sales</div><div class="i">Salespeople</div>
+      <div class="i">Seasons and festivals</div><div class="i">Insights</div>
+      <div class="g">Admin</div>
+      <div class="i">Data quality</div><div class="i">Audit</div><div class="i">Settings</div>
+    </div>
+    <div>
+      <div class="mock">
+        <div class="bar">
+          <span class="callout">1</span><span style="color:var(--muted)">Stock 30 Nov · Sales to 29 Nov · Refreshed 2 h ago</span>
+        </div>
+        <div class="bar">
+          <span class="callout">2</span><span class="search">Look up a barcode, product, salesperson…</span>
+          <span class="callout">3</span><span class="avatar">KR</span>
+        </div>
+        <div class="bar" style="justify-content:flex-end; border-bottom:0"><span class="callout">4</span><span class="btn pri">✦ Ask</span></div>
+      </div>
+      <div class="legend">
+        <span class="callout">1</span><span><b>Freshness line.</b> Date of the stock snapshot, last day of sales loaded, and when recommendations were last refreshed. Updates itself every minute.</span>
+        <span class="callout">2</span><span><b>Look up.</b> Type a barcode, product, salesperson, brick group or any word from a recommendation (slide 28).</span>
+        <span class="callout">3</span><span><b>Your menu.</b> Your name and role, <i>Account and password</i>, <i>Settings</i> (admins only), <i>Sign out</i>.</span>
+        <span class="callout">4</span><span><b>Ask.</b> Floating button, bottom right, opens Ask Stockwise beside the page (slide 29).</span>
+      </div>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:12px">An orange strip under the top bar appears when the data has a problem (e.g. a load failed); its <i>Details</i> link opens Data quality.</p>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>The menu is grouped the way people think: first what to do (Recommendations, Ideal stock), then Stock, then Sales, then Admin. Pages can be switched off per installation, so a menu may show fewer items. Clicking the Stockwise name always brings you back to Recommendations.</div>
+</section>
+
+<!-- 5 -->
+<section class="slide" id="s5"><span class="num">05</span>
+  <div class="kicker">Getting around</div>
+  <h2>Controls you will see on every page</h2>
+  <p class="lede">Learn these once; they work the same way everywhere.</p>
+  <table class="t wrap">
+    <tr><th style="width:24%">Control</th><th>What it does</th></tr>
+    <tr><td>Filter bar</td><td>The strip at the top of a page (branch, item group, product, dates…). Any change reloads the page immediately, no “Apply” button. The filters are kept in the web address, so a filtered page can be bookmarked or sent to someone.</td></tr>
+    <tr><td>Multi-pick boxes</td><td>“All branches”, “All item groups”, “All products”: type to search, pick several. <b>Nothing picked = everything.</b></td></tr>
+    <tr><td><span class="btn">✕ Clear</span></td><td>Resets every filter on the page.</td></tr>
+    <tr><td>Number tiles</td><td>The row of boxes under the filters: the headline number, with a small line underneath giving pieces, labels or context.</td></tr>
+    <tr><td>Small grey line</td><td>Right under the tiles: “As of 30 Nov · Item Amt + other charges, before GST…”. It says which date and which definition the page uses.</td></tr>
+    <tr><td>Section labels</td><td>Small capital headings (WHERE THE STOCK IS, SETS…) split long pages into parts.</td></tr>
+    <tr><td>Charts → <i>Table</i></td><td>Under most charts a folded <i>Table</i> opens the exact numbers behind the chart. Hover a chart for values.</td></tr>
+    <tr><td>Tables</td><td>Numbers right-aligned; zeros and “–” greyed out; Total rows pinned and bold; first column stays put while scrolling sideways on wide tables. Grouped headings (e.g. <i>Sold month to date</i> over <i>pieces · % of pieces · % of value</i>).</td></tr>
+    <tr><td>Folded sections</td><td>Grey “▸” rows (e.g. <i>Forecast accuracy</i>, <i>For information</i>) hold detail most people don't need every day. Click to open.</td></tr>
+    <tr><td>ⓘ next to a setting</td><td>Hover to read what that rule means.</td></tr>
+  </table>
+  <div class="notes"><b>Say</b>Names from the ERP (like “D NECKLACE” or “KJ5 / Branch Amravati”) are shown exactly as in the ERP so staff can match them. Branches are often shortened to their code (KJ1, KJ5…).</div>
+</section>
+
+<!-- 6 -->
+<section class="slide" id="s6"><span class="num">06</span>
+  <div class="kicker">Access</div>
+  <h2>Who can do what</h2>
+  <p class="lede">Everyone signs in with their own username. Three roles; the server checks the role on every action, so hidden buttons can't be bypassed.</p>
+  <div class="cols3">
+    <div class="box"><h4>Viewer</h4><ul><li>Sees every page and every number</li><li>Uses Look up and Ask Stockwise</li><li>Downloads exports</li><li><b>Changes nothing</b>: no approve/dismiss buttons appear</li></ul></div>
+    <div class="box"><h4>Manager</h4><ul><li>Everything a viewer can</li><li>Approves, dismisses, snoozes, completes recommendations and adds notes</li><li>Clicks <i>Refresh recommendations</i></li><li>Changes an ideal stock number (with a reason)</li><li>Runs an Audit</li><li>Writes the weekly brief, season notes, AI second look; adds business notes</li></ul></div>
+    <div class="box"><h4>Admin</h4><ul><li>Everything a manager can</li><li>Opens <b>Settings</b>: business rules, salespeople, branches, locations, voucher types, festival dates, users</li><li>Edits or removes business notes</li><li>Sees AI usage and cost</li></ul></div>
+  </div>
+  <h3>Sign-in safety</h3>
+  <ul>
+    <li>New users get a temporary password and must choose their own on first sign-in.</li>
+    <li>Too many wrong passwords locks the account until an admin unlocks it.</li>
+    <li>Changing your password signs out your other browsers. Admins can sign anyone out, or disable them.</li>
+    <li>Every sign-in attempt is recorded (Settings → Users).</li>
+  </ul>
+  <div class="notes"><b>Say</b>The sign-in page says “Confidential company data. Access is limited to authorised staff.” Every change to a setting or a decision records the person who made it.</div>
+</section>
+
+<!-- 7 -->
+<section class="slide" id="s7"><span class="num">07</span>
+  <div class="kicker">Recommendations</div>
+  <h2>The Recommendations page: the to-do list</h2>
+  <p class="lede">The home page. Every suggestion Stockwise has, most important first, each with a ₹ value and an Approve / Dismiss button.</p>
+  <div class="kpis" style="margin-bottom:14px">
+    <div class="kpi"><div class="l">To review</div><div class="v">—</div><div class="s">n with high confidence</div></div>
+    <div class="kpi"><div class="l">New today</div><div class="v">—</div><div class="s">raised in the last 24 hours</div></div>
+    <div class="kpi"><div class="l">Approved, in progress</div><div class="v">—</div><div class="s">n snoozed</div></div>
+    <div class="kpi"><div class="l">Closed this week</div><div class="v">—</div><div class="s">completed or resolved</div></div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>From top to bottom</h3>
+      <ol style="padding-left:20px; margin:0">
+        <li><b>Four tiles</b> (above). Update every minute.</li>
+        <li><b>Weekly brief</b>, folded to one line. <i>Read the brief</i> opens it; <i>Print</i>, <i>Earlier briefs</i>, <i>Write a new one</i>.</li>
+        <li><b>AI second look</b> notes, if one has been run (slide 12).</li>
+        <li><b>Filter bar</b> (right).</li>
+        <li><b>The list</b>: 25 cards, then <span class="btn">Show 25 more</span>.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Filter bar</h3>
+      <table class="t wrap">
+        <tr><td>Status tabs</td><td>To review · Approved · Snoozed · Dismissed · Closed</td></tr>
+        <tr><td>Search</td><td>Item, supplier, branch… (searches titles and summaries as you type)</td></tr>
+        <tr><td>Branch</td><td>One branch, or all</td></tr>
+        <tr><td>Order</td><td>Most important first · Most money first · Newest first · By branch</td></tr>
+        <tr><td>Type chips</td><td>All · Transfers · Replenishment · Markdowns · Clearance · Suppliers · Purchasing · Festivals · Broken sets · Discounts</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>Buttons in the page header</h3>
+  <p><span class="btn">⤓ Export ▾</span> <span class="btn">Outcomes</span> <span class="btn">✦ AI second look</span> <span class="btn pri">⟳ Refresh recommendations</span> (explained on slide 12)</p>
+  <div class="notes"><b>Say</b>“Most important first” blends money, confidence and urgency. The list is live: when the underlying problem clears by itself (the piece sold, the stock arrived), the recommendation closes itself as “Resolved automatically”.</div>
+</section>
+
+<!-- 8 -->
+<section class="slide" id="s8"><span class="num">08</span>
+  <div class="kicker">Recommendations</div>
+  <h2>Reading one recommendation card</h2>
+  <p class="lede">Every card answers: what kind, where, how sure, since when, what to do, and how much money is involved.</p>
+  <div class="rec">
+    <div style="display:flex; gap:16px; justify-content:space-between; flex-wrap:wrap">
+      <div style="flex:1; min-width:260px">
+        <div class="meta"><span class="callout">1</span><span class="type">⇄ Stock transfer</span><span class="callout">2</span><span>KJ5</span><span class="callout">3</span><span>High confidence</span><span class="callout">4</span><span>raised 3 days ago</span></div>
+        <div class="title"><span class="callout">5</span> Move 6 D RING 0.25–0.5ct from KJ5 to KJ1</div>
+        <div class="sum">KJ5 holds 410 days of stock in this group, KJ1 is running short at 38 days…</div>
+      </div>
+      <div class="money"><span class="callout">6</span><div class="amt">₹4,85,000</div><div class="what">stock moved</div><div class="what c-orange">▲ ₹20,000 since raised</div></div>
+    </div>
+    <div class="acts"><span class="callout">7</span><span class="btn ok">Approve</span><span class="btn">✕ Dismiss</span><span class="btn">More ▾</span><span style="color:var(--muted); font-size:12px">◆ 6 pieces</span><span class="btn ghost" style="margin-left:auto">Details →</span></div>
+  </div>
+  <p style="font-size:12px; color:var(--muted); margin-top:6px">Illustration only; the numbers are made up.</p>
+  <div class="legend">
+    <span class="callout">1</span><span><b>Type</b> (one of 15, slide 10), with its own colour on the card's left edge.</span>
+    <span class="callout">2</span><span><b>Branch</b> it applies to, or “Whole company”.</span>
+    <span class="callout">3</span><span><b>Confidence</b>: High / Medium / Low, from how much sales history stands behind it.</span>
+    <span class="callout">4</span><span><b>Raised</b>: when it first appeared. A card stays the same card across refreshes; it is not raised again every day.</span>
+    <span class="callout">5</span><span><b>Title and summary</b>: the action in one line. Click the title for the detail page.</span>
+    <span class="callout">6</span><span><b>₹ impact</b> and what it measures (stock moved, cash freed, sales at risk…). “▲/▼ since raised” shows if the amount has changed since the card first appeared.</span>
+    <span class="callout">7</span><span><b>Buttons</b>, which change with the status (next slide). “◆ 6 pieces” = the card carries a list of the exact barcodes.</span>
+  </div>
+  <div class="notes"><b>Say</b>Once someone decides, the card shows “Approved by Name 2 hours ago · ‘their note’”. Viewers see the card but no buttons.</div>
+</section>
+
+<!-- 9 -->
+<section class="slide" id="s9"><span class="num">09</span>
+  <div class="kicker">Recommendations</div>
+  <h2>What happens to a recommendation, and every button</h2>
+  <svg class="diagram" viewBox="0 0 980 250" role="img" aria-label="Lifecycle: To review to Approved to Completed; To review to Dismissed; To review to Snoozed and back; Resolved automatically when the issue clears">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8792a2"/></marker></defs>
+    <g font-size="14" font-weight="600">
+      <rect x="20" y="95" width="150" height="54" rx="6" fill="var(--blue-soft)" stroke="var(--blue)"/><text x="95" y="127" text-anchor="middle" fill="var(--blue)">To review</text>
+      <rect x="330" y="20" width="150" height="54" rx="6" fill="var(--green-soft)" stroke="var(--green)"/><text x="405" y="52" text-anchor="middle" fill="var(--green)">Approved</text>
+      <rect x="640" y="20" width="150" height="54" rx="6" fill="var(--grey-soft)" stroke="#8792a2"/><text x="715" y="52" text-anchor="middle" fill="var(--text)">Completed</text>
+      <rect x="330" y="95" width="150" height="54" rx="6" fill="var(--yellow-soft)" stroke="var(--yellow)"/><text x="405" y="127" text-anchor="middle" fill="var(--yellow)">Snoozed</text>
+      <rect x="330" y="172" width="150" height="54" rx="6" fill="var(--red-soft)" stroke="var(--red)"/><text x="405" y="204" text-anchor="middle" fill="var(--red)">Dismissed</text>
+      <rect x="640" y="172" width="170" height="54" rx="6" fill="var(--grey-soft)" stroke="#8792a2"/><text x="725" y="196" text-anchor="middle" fill="var(--text)">Resolved</text><text x="725" y="214" text-anchor="middle" font-size="11" font-weight="400" fill="var(--muted)">automatically</text>
+    </g>
+    <g stroke="#8792a2" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+      <path d="M170,110 L328,52"/><path d="M480,47 L638,47"/><path d="M170,122 L328,122"/><path d="M170,134 L328,196"/>
+      <path d="M480,128 C560,150 560,170 640,192"/>
+    </g>
+    <g font-size="12" fill="var(--muted)">
+      <text x="215" y="68">Approve</text><text x="530" y="40">Mark complete</text><text x="200" y="116">Snooze 7 days</text><text x="200" y="178">Dismiss</text>
+      <text x="520" y="160">issue cleared by itself</text>
+      <text x="840" y="120" font-size="11.5">Revoke / Reopen send a card</text><text x="840" y="136" font-size="11.5">back to To review</text>
+    </g>
+  </svg>
+  <table class="t wrap">
+    <tr><th style="width:22%">Button</th><th style="width:22%">Shown when</th><th>What it does</th></tr>
+    <tr><td><span class="btn ok">Approve</span></td><td>To review, Snoozed</td><td>You agree; the work should be done. Starts outcome tracking.</td></tr>
+    <tr><td><span class="btn">✕ Dismiss</span></td><td>To review, Snoozed, Approved (under More)</td><td>You disagree or it doesn't apply. Still tracked, so we learn whether dismissing was right.</td></tr>
+    <tr><td><span class="btn pri">Mark complete</span></td><td>Approved</td><td>The transfer / markdown / purchase has actually been done.</td></tr>
+    <tr><td><span class="btn">↶ Revoke</span></td><td>Approved, Dismissed, Snoozed</td><td>Undo the decision; back to To review (asks to confirm on an approval).</td></tr>
+    <tr><td><span class="btn">↶ Reopen</span></td><td>Completed, Resolved</td><td>Bring a closed one back to To review.</td></tr>
+    <tr><td>More → Snooze for 7 days</td><td>To review</td><td>Hide it for a week (e.g. waiting for a festival). It returns by itself.</td></tr>
+    <tr><td>More → Add a note</td><td>Any</td><td>Opens the detail page at the note box. Notes appear in the card's history.</td></tr>
+    <tr><td>More → Download its pieces</td><td>Has pieces</td><td>Excel of the exact barcodes in this recommendation.</td></tr>
+    <tr><td><span class="btn ghost">Details →</span></td><td>Always</td><td>Opens the detail page (slide 11).</td></tr>
+  </table>
+  <div class="notes"><b>Say</b>A small green “Recorded” appears on the card after each click. If an approved recommendation's problem clears by itself, it is closed as “Completed (issue cleared after approval)”.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" id="s10"><span class="num">10</span>
+  <div class="kicker">Recommendations</div>
+  <h2>The 15 kinds of recommendation</h2>
+  <p class="lede">Each comes from one rule. The rule's thresholds are in Settings → Business rules, so you control when they fire.</p>
+  <table class="t wrap">
+    <tr><th style="width:20%">Kind</th><th>What it says</th><th style="width:30%">Raised when (default settings)</th></tr>
+    <tr><td><span class="st c-blue">Stock transfer</span></td><td>Move named pieces from a branch with too much of a group to one running short.</td><td>Sender holds too much (over 365 days of stock, or above its ideal), receiver is short; fills receiver up to 180 days; at least ₹25,000; oldest pieces move first.</td></tr>
+    <tr><td><span class="st c-orange">Replenishment</span></td><td>A selling group at a branch is about to run out.</td><td>Under 60 days of stock and sold at least 2 in the last 180 days.</td></tr>
+    <tr><td><span class="st c-purple">Markdown</span></td><td>Offer a discount on aged pieces in a slow group at a showroom.</td><td>Group over 365 days of stock; pieces over 365 days old: 5% up to 1 year past, 10% for 1–2 years, 15% over 2 years. Never above 15%. Held back from 21 days before a festival.</td></tr>
+    <tr><td><span class="st c-red">Clearance</span></td><td>Pieces almost never sell at this age: consider breaking up or liquidating.</td><td>Over 1,095 days (3 years) old. Shows recovery value = metal + 70% of diamond value.</td></tr>
+    <tr><td><span class="st c-yellow">Supplier</span></td><td>A supplier's pieces sell much slower (or faster) than others' at the same price points.</td><td>Suppliers holding 40+ pieces on average, judged over the last 12 months.</td></tr>
+    <tr><td><span class="st c-blue">Purchasing</span></td><td>Pause buying a group that is overstocked, or buy in a price band customers want.</td><td>From days of stock and price-band mix. Never for Broken Dia Jew or Customer Diamond.</td></tr>
+    <tr><td><span class="st c-red">Discount control</span></td><td>Discounts given on fast-selling groups that didn't need them.</td><td>Groups with under 90 days of stock.</td></tr>
+    <tr><td><span class="st c-green">Buy more</span></td><td>Ideal stock is above what we hold.</td><td>Gap of 2+ pieces and more than 20% from the ideal.</td></tr>
+    <tr><td><span class="st c-orange">Too much stock</span></td><td>We hold well above the ideal.</td><td>Same thresholds, the other direction.</td></tr>
+    <tr><td><span class="st c-red">Stop stocking</span></td><td>A group was on display but did not sell.</td><td>On display 9 of the last 12 months with no sale.</td></tr>
+    <tr><td><span class="st c-yellow">Check your number</span></td><td>An ideal set by hand is due for review, with what sold since.</td><td>90 days after the number was set by hand.</td></tr>
+    <tr><td><span class="st c-yellow">Festival</span></td><td>Stock up for a coming festival.</td><td>From 90 days before to 7 days before; aim for 2× the expected festival sales.</td></tr>
+    <tr><td><span class="st c-orange">Broken set</span></td><td>A set lost a member, or its pieces are in different places.</td><td>What is left is worth ₹25,000 or more.</td></tr>
+  </table>
+  <p style="font-size:13px; color:var(--muted)">Purchasing (pause buying / buy in a band) and Supplier (slow / fast) each cover two rules, making 15 in all. In the type chips, Buy more, Too much stock, Stop stocking and Check your number sit under <i>Purchasing</i>.</p>
+  <div class="notes"><b>Say</b>“Days of stock” = how many days the pieces on hand would last at the current selling rate. All recommendations refresh together; changing a rule affects them from the next refresh.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" id="s11"><span class="num">11</span>
+  <div class="kicker">Recommendations</div>
+  <h2>The detail page of one recommendation</h2>
+  <p class="lede">Click a title or <i>Details →</i>. Everything needed to decide, and everything that happened since.</p>
+  <div class="cols">
+    <div>
+      <table class="t wrap">
+        <tr><th>Part</th><th>What it shows</th></tr>
+        <tr><td>Back link</td><td>“← Recommendations · Stock transfer”, page title “Recommendation #1234”.</td></tr>
+        <tr><td>The card</td><td>Same card and buttons as the list.</td></tr>
+        <tr><td>Ideal stock editor</td><td>For Buy more / Too much / Stop stocking / Check your number: a row per branch with Held, Suggested and an editable Ideal (slide 16).</td></tr>
+        <tr><td>Note box</td><td>“Add a note” + <span class="btn pri">Save note</span>. Managers only.</td></tr>
+        <tr><td>AI second look</td><td>If the AI flagged this one: the note and links to related recommendations (“Also: #1201”).</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="t wrap">
+        <tr><th>Part</th><th>What it shows</th></tr>
+        <tr><td>What happened since</td><td>After a decision: days since, the overall outcome, and per piece: then / now location, outcome (<span class="pill p-green">sold</span> <span class="pill p-blue">moved</span> <span class="pill p-grey">unchanged</span> <span class="pill p-orange">left stock, no sale</span> <span class="pill p-red">delabelled</span>), sale date and price.</td></tr>
+        <tr><td>The numbers behind it</td><td>Every figure the rule used: stock, sales, days of stock, rates…</td></tr>
+        <tr><td>History</td><td>Raised, approved, notes, snoozed, resolved… with who and when.</td></tr>
+        <tr><td>Pieces</td><td>Barcode, item, location, age, diamond weight, value, recovery, and more.</td></tr>
+        <tr><td><span class="btn">⤓ Pieces (Excel)</span></td><td>Header button: the piece list as a spreadsheet.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Barcodes in “What happened since” link to Look up, which shows the full story of that piece.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" id="s12"><span class="num">12</span>
+  <div class="kicker">Recommendations</div>
+  <h2>Header buttons: Export, AI, Refresh</h2>
+  <div class="cols">
+    <div>
+      <h3>⤓ Export ▾</h3>
+      <table class="t wrap">
+        <tr><td>Transfer slips (to review + approved)</td><td>Excel of all transfer pieces, ready for the branches.</td></tr>
+        <tr><td>Transfer slips (approved only)</td><td>Only what has been approved.</td></tr>
+        <tr><td>Markdown lists by branch</td><td>Aged pieces and suggested discount, a sheet per branch.</td></tr>
+        <tr><td>Purchasing list</td><td>What to buy more of, pause, or stop.</td></tr>
+      </table>
+      <h3>Outcomes</h3>
+      <p>Opens the Outcomes page (slide 13).</p>
+      <h3>⟳ Refresh recommendations</h3>
+      <p>Re-runs every rule on the latest stock and sales now, instead of waiting for the scheduled refresh. Takes a few minutes. Managers only.</p>
+    </div>
+    <div>
+      <h3>AI features (marked ✦)</h3>
+      <table class="t wrap">
+        <tr><td>Weekly brief</td><td>A one-page summary of the week: figures computed by Stockwise, writing by AI. Folded card at the top; <i>Read the brief</i>, <i>Print</i>, <i>Earlier briefs</i>, <i>Write a new one</i> (managers, takes up to a minute).</td></tr>
+        <tr><td>AI second look</td><td>The AI reads the most important open recommendations and flags <span class="pill p-red">conflicts</span> <span class="pill p-orange">timing</span> <span class="pill p-blue">duplicates</span> <span class="pill p-yellow">cautions</span> <span class="pill p-grey">data</span>, each linking to the cards involved. <i>Read the notes</i> opens them.</td></tr>
+      </table>
+      <p style="font-size:13.5px; color:var(--muted)">The AI never changes a recommendation or a number. Recommendations come only from the rules, so every one can be explained.</p>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Example of a conflict: a transfer moving pieces into a branch that also has a “Too much stock” card for the same group. Example of timing: a markdown suggested just before Diwali.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" id="s13"><span class="num">13</span>
+  <div class="kicker">Recommendations</div>
+  <h2>Outcomes: did our decisions work?</h2>
+  <p class="lede">From the day a recommendation is approved or dismissed, Stockwise follows its pieces: sold, moved, or unchanged. Comparisons get meaningful after a few weeks.</p>
+  <div class="cols">
+    <div>
+      <h3>Ideal stock: followed?</h3>
+      <p>Pick a start date (<i>Since</i>). Shows how many days have passed and warns “too early to judge sales” under 60 days.</p>
+      <ul>
+        <li><b>By how far stock moved</b>: did branches move toward the ideal?</li>
+        <li><b>By branch</b>: the same, branch by branch.</li>
+        <li><b>Largest gaps</b>: products still furthest from their ideal.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Approved vs dismissed</h3>
+      <ul>
+        <li><b>How each kind turned out</b>: for each type, what happened to approved pieces against dismissed ones (e.g. did approved markdowns sell more than dismissed ones?).</li>
+      </ul>
+      <h3>Every decision</h3>
+      <ul><li><b>Decided recommendations</b>: one row per decision, with its result.</li></ul>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>This is how we find out if the rules are right. If dismissed markdowns sell just as well as approved ones, the markdown rule is too aggressive and the setting should change.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" id="s14"><span class="num">14</span>
+  <div class="kicker">Ideal stock</div>
+  <h2>Ideal stock: how many pieces should we hold?</h2>
+  <p class="lede">For every product and every brick group, at every branch: what we hold, what Stockwise suggests, and the ideal you have agreed.</p>
+  <div class="kpis" style="margin-bottom:14px">
+    <div class="kpi"><div class="l">Held / ideal</div><div class="v">₹ / ₹</div><div class="s">+x% to ideal</div></div>
+    <div class="kpi"><div class="l"><span class="st c-green">Buy more</span></div><div class="v">n</div><div class="s">₹ to add</div></div>
+    <div class="kpi"><div class="l"><span class="st c-orange">Too much</span></div><div class="v">n</div><div class="s">₹ over</div></div>
+    <div class="kpi"><div class="l"><span class="st c-red">Stop stocking</span></div><div class="v">n</div><div class="s">₹ held</div></div>
+    <div class="kpi"><div class="l"><span class="st c-grey">Not proven yet</span></div><div class="v">n</div><div class="s">₹ held</div></div>
+    <div class="kpi"><div class="l"><span class="st c-grey">About right</span></div><div class="v">n</div><div class="s">₹ held</div></div>
+  </div>
+  <p style="font-size:13.5px; color:var(--muted)">Click a status tile to show only those rows; click again to show all.</p>
+  <div class="cols">
+    <div>
+      <h3>Filter bar</h3>
+      <table class="t wrap">
+        <tr><td>Products / Brick groups</td><td>Plan by product (D RING) or by brick group (18KT · D RING · 0.25–0.5ct).</td></tr>
+        <tr><td>Branch</td><td>All branches, or one.</td></tr>
+        <tr><td>Item groups</td><td>Multi-pick.</td></tr>
+        <tr><td>Status</td><td>Buy more, Too much, Stop stocking, Not proven yet, About right.</td></tr>
+        <tr><td>Search</td><td>Any part of a name.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Also on the page</h3>
+      <ul>
+        <li><b>Yellow strip</b>: hand-set numbers due for review, with links.</li>
+        <li><b>Blue strip</b>: when a product's number has been set by hand many times at about the same % of the suggestion, Stockwise suggests changing the rule instead (“Consider 12 months of choice instead of 18”).</li>
+        <li><b>The editor table</b> (slide 16).</li>
+        <li><b>Set by hand</b>: every hand-set number: group, branch, ideal, what was suggested then, reason, by whom, review date.</li>
+        <li><b>Forecast accuracy</b> (folded): how close the forecast came to real sales when replayed over past month-ends.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>“Not proven yet” means a group with too little history to judge. Clicking a group name opens its own page: 12-month forecast, held, ideal, forecast error, the calculation by branch, and a change log.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" id="s15"><span class="num">15</span>
+  <div class="kicker">Ideal stock</div>
+  <h2>How the suggested number is worked out</h2>
+  <p class="lede">In plain words: enough to sell until a replacement arrives, plus a safety margin, plus enough choice on the counter.</p>
+  <div class="flow">
+    <div class="step"><div class="n">1</div><h4>Forecast</h4><p>Pieces a branch will sell per month: last 12 months, recent months weighted more, adjusted for trend (capped at ±30%). Customer orders left out.</p></div>
+    <div class="step"><div class="n">2</div><h4>Cover the gap</h4><p>Must last the 45-day replacement time + 7 days until the next review.</p></div>
+    <div class="step"><div class="n">3</div><h4>Safety</h4><p>Grade A groups (top 20% by sales) have enough 95% of the time, B 90%, C 80%.</p></div>
+    <div class="step"><div class="n">4</div><h4>Choice</h4><p>At least 18 months of demand for display choice; another piece only while it adds a sale every 2.8 pieces a year.</p></div>
+    <div class="step"><div class="n">5</div><h4>Floor</h4><p>At least 1 piece of any group the branch sold in the last 12 months. Smaller showrooms never below the choice rule.</p></div>
+  </div>
+  <h3>Then, what to do</h3>
+  <table class="t wrap">
+    <tr><td><span class="st c-green">Buy more</span></td><td>Ideal is above held by at least 2 pieces and 20%.</td></tr>
+    <tr><td><span class="st c-orange">Too much</span></td><td>Held is above ideal by at least 2 pieces and 20%.</td></tr>
+    <tr><td><span class="st c-red">Stop stocking</span></td><td>On display 9 of the last 12 months and no sale. (A group that was hardly displayed never gets this: it didn't have a chance to sell.)</td></tr>
+    <tr><td><span class="st c-grey">About right</span></td><td>Within 20% of the ideal, or a difference under 2 pieces.</td></tr>
+  </table>
+  <div class="notes"><b>Say</b>Every number here (45 days, 95/90/80%, 18 months, 20%) is a setting in Settings → Business rules → Ideal stock, and can be set per product or group in Settings → Ideal stock by group. The forecast's accuracy is tested by replaying it over the last 24 month-ends.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" id="s16"><span class="num">16</span>
+  <div class="kicker">Ideal stock</div>
+  <h2>Changing an ideal by hand</h2>
+  <p class="lede">You know things the data doesn't. Type your own number straight into the table; Stockwise keeps both and checks back later.</p>
+  <div class="mock" style="background:var(--paper)">
+    <table class="t" style="margin:0">
+      <tr><th style="padding-left:12px">Group</th><th style="text-align:right">Held</th><th style="text-align:right">Suggested</th><th style="text-align:right">Ideal</th><th></th></tr>
+      <tr><td style="padding-left:12px">D RING<div style="font-size:12px;color:var(--muted);font-weight:400">18KT · 0.25–0.5ct</div></td><td style="text-align:right">14</td><td style="text-align:right;color:var(--muted)">22</td><td style="text-align:right"><span class="btn" style="min-width:56px;text-align:right">22</span></td><td><span class="st c-green">Buy more</span></td></tr>
+      <tr><td style="padding-left:12px">D TOPS<div style="font-size:12px;color:var(--muted);font-weight:400">14KT · up to 0.1ct</div></td><td style="text-align:right">40</td><td style="text-align:right;color:var(--muted)">26</td><td style="text-align:right"><span class="btn" style="min-width:56px;text-align:right;border-color:var(--teal)">35</span></td><td><span class="st c-orange">Too much</span><div style="font-size:12px;color:var(--muted)">You: wedding season order · reset</div></td></tr>
+    </table>
+    <div class="bar" style="border-top:1px solid var(--line); border-bottom:0"><span style="color:var(--muted)">1 change</span><span class="search">Reason</span><span class="btn pri">Save</span><span class="btn ghost">Discard</span></div>
+  </div>
+  <p style="font-size:12px; color:var(--muted); margin-top:6px">Illustration only.</p>
+  <ol style="padding-left:20px">
+    <li>Change the number in the <b>Ideal</b> box (the grey <b>Suggested</b> stays visible next to it).</li>
+    <li>A save bar appears: “1 change”, a <b>Reason</b> box (pick a past reason or type one), <span class="btn pri">Save</span> and <span class="btn ghost">Discard</span>.</li>
+    <li>The row then shows who set it and why. <b>reset</b> puts it back to the suggestion.</li>
+    <li>After 90 days it comes back as a <span class="st c-yellow">Check your number</span> recommendation, with what sold since, so you keep, change or remove it.</li>
+  </ol>
+  <div class="notes"><b>Say</b>A number can be set for one branch or for all branches, at product level (“All D RING”) or brick-group level. All of them are listed in Settings → Ideal stock by group → Ideal numbers set by hand, with what the last refresh actually used.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" id="s17"><span class="num">17</span>
+  <div class="kicker">Stock</div>
+  <h2>Stock on hand: what we have, where, and how old</h2>
+  <p class="lede">The latest stock snapshot, by branch, age and item group, with the lists of pieces that need action.</p>
+  <div class="cols">
+    <div>
+      <h3>Filters</h3>
+      <ul>
+        <li>Branches · Item groups</li>
+        <li><b>Old means over</b> [365] days: sets the age for “old” on the tiles and the oldest-stock list.</li>
+        <li><b>Approval is stale after</b> [N] days: pieces out on approval longer than this are listed.</li>
+      </ul>
+      <h3>Tiles</h3>
+      <table class="t wrap">
+        <tr><td>Stock value</td><td>Total, with label count.</td></tr>
+        <tr><td>Older than N days</td><td>Share of value, and ₹.</td></tr>
+        <tr><td>Median age</td><td>Days since labelling (half the pieces are older).</td></tr>
+        <tr><td>On approval</td><td>₹ and labels out with customers on approval.</td></tr>
+        <tr><td>In transit</td><td>₹ and labels moving between branches.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Sections</h3>
+      <table class="t wrap">
+        <tr><td>Where the stock is</td><td>Charts: <i>Value by branch</i>, <i>Value by age since labelling</i>.</td></tr>
+        <tr><td>What it is and how old</td><td>Table: item group × age band, in ₹.</td></tr>
+        <tr><td>Sets</td><td><i>Sets in stock</i> by set type; <i>Broken sets</i>: sets missing a member or split across places (or “None: every set is complete”).</td></tr>
+        <tr><td>Pieces to act on</td><td><i>Oldest stock</i> (top 200 by value); <i>Stale approvals</i>; <i>Not on a counter</i> (on approval, in transit, at repair), with how long each has been away.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Values are Item Amt + other charges before GST. HO MD Counter and melting stock are left out. Age is days since the label was made.</div>
+</section>
+
+<!-- 18 -->
+<section class="slide" id="s18"><span class="num">18</span>
+  <div class="kicker">Stock</div>
+  <h2>Stock by category: Business Studio's numbers</h2>
+  <p class="lede">The same seven categories and the same rules as Business Studio, so the totals agree with the reports already signed off. Pulled straight from the ERP, no Excel upload.</p>
+  <div class="cols4" style="margin-bottom:12px">
+    <div class="box"><h4>Diamond</h4><p>Everything not in the others.</p></div>
+    <div class="box"><h4>Kundan</h4><p>D Kundan group, KUNDAN / POLKI names, DPK sets.</p></div>
+    <div class="box"><h4>Loose</h4><p>Any set or piece with a loose diamond in it.</p></div>
+    <div class="box"><h4>Watch</h4><p>Items named WATCH.</p></div>
+    <div class="box"><h4>Stone</h4><p>Loose and peti precious stones.</p></div>
+    <div class="box"><h4>Stone Mala</h4><p>Stone mala items.</p></div>
+    <div class="box"><h4>Platinum</h4><p>Platinum group.</p></div>
+    <div class="box tint"><h4>Total</h4><p>All seven. A set counts as one piece.</p></div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>Filters</h3>
+      <p>Categories · Locations (all branches and locations, showrooms first).</p>
+      <h3>Tiles</h3>
+      <p>One per category: value, pieces, and diamond carats (or net weight for Stone, Stone Mala, Platinum). Plus <i>Total</i>.</p>
+    </div>
+    <div>
+      <h3>Sections</h3>
+      <table class="t wrap">
+        <tr><td>With 3% GST</td><td><i>Value with GST</i>: before GST, GST, with GST, per category. <i>Not in Business Studio</i>: labels BS leaves out that we still count (in Stone).</td></tr>
+        <tr><td>By branch</td><td>Branch × category, in ₹.</td></tr>
+        <tr><td>Breakdowns</td><td>For the picked categories: diamond (or stone) weight band, value band, age, gender, pattern, top 25 items, top 25 suppliers, top 40 locations.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Stone, Stone Mala and Platinum appear here only: they are not used in forecasts or recommendations. Business Studio's files are partly hand-edited (some item names renamed), so a few names differ; the amounts match.</div>
+</section>
+
+<!-- 19 -->
+<section class="slide" id="s19"><span class="num">19</span>
+  <div class="kicker">Stock</div>
+  <h2>Stock movement: how long will our stock last?</h2>
+  <p class="lede">Days of stock, holding days and reorder points by branch and product; what share of stock sold; and what new stock came in.</p>
+  <div class="cols">
+    <div>
+      <h3>Filters</h3>
+      <p>Branches · Products · <b>New stock: last 7 / 30 / … days</b> (period for the new-stock section).</p>
+      <h3>Tiles</h3>
+      <table class="t wrap">
+        <tr><td>Days of stock</td><td>How many days the pieces on hand last at the weighted selling rate.</td></tr>
+        <tr><td>Holding days</td><td>How long a piece has typically sat, from the last 12 months' turn (365 ÷ turn).</td></tr>
+        <tr><td>At reorder point</td><td>Products at showrooms holding no more than their reorder point.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>The formulas</h3>
+      <div class="formula">Weighted demand / month =<br>50% × sold 3m ÷ 3 + 30% × sold 6m ÷ 6 + 20% × sold 12m ÷ 12</div>
+      <div class="formula">Days of stock = pieces on hand ÷ (weighted demand ÷ 30.4)</div>
+      <div class="formula">Reorder point = daily demand × replacement days + safety stock</div>
+      <div class="formula">Trend = sold last 3 months vs the same 3 months last year<br>±25% = growing / declining; under 8 pcs = too few</div>
+    </div>
+  </div>
+  <h3>Days of stock tables</h3>
+  <ul>
+    <li><b>By branch</b> · <b>By product and branch</b> (pieces, sold 3m / same 3m last year / 6m / 12m, weighted demand, days of stock, holding days, reorder point, ideal stock, trend; “Reorder” marks pieces at or below the reorder point) · <b>Brick groups</b> under each product.</li>
+  </ul>
+  <div class="notes"><b>Say</b>Comparing against the same three months last year keeps festivals fair: Diwali is compared with last Diwali. The weighting leans on the last 3 months, so straight after Diwali demand looks high for a while. These numbers are for reading only; they don't change recommendations.</div>
+</section>
+
+<!-- 20 -->
+<section class="slide" id="s20"><span class="num">20</span>
+  <div class="kicker">Stock</div>
+  <h2>Stock movement: what sold and what came in</h2>
+  <div class="cols">
+    <div>
+      <h3>Sold</h3>
+      <p>Three tiles: <b>Sold [yesterday]</b>, <b>Sold month to date</b>, <b>Sold last 30 days</b>, each as % of pieces, with pieces and % of value underneath.</p>
+      <div class="formula">Sold % = sold ÷ (stock at the start + new pieces in the period)</div>
+      <p><b>By branch</b> table: for each period, pieces · % of pieces · % of value.</p>
+    </div>
+    <div>
+      <h3>New stock</h3>
+      <p>Pieces <b>labelled for the first time</b> in the chosen period: fresh purchases only, not repair returns, approval returns, transfers, sales returns or relabels.</p>
+      <ul>
+        <li>Tiles: <b>New pieces</b> (a set counts once), <b>New stock value</b>, <b>Sold already</b>.</li>
+        <li><b>By branch</b> (where it is now) · <b>By product</b> · <b>Pieces</b>: barcode, labelled, labelled at, now at, product, supplier, pieces, value, sold date.</li>
+        <li><b>From broken-up pieces</b>: parts of a big piece broken up to sell individually. Listed separately, not counted as new stock.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>The grey line at the top says which day sales are final to and which day's stock is used. A set counts as one piece and customer orders are left out throughout this page.</div>
+</section>
+
+<!-- 21 -->
+<section class="slide" id="s21"><span class="num">21</span>
+  <div class="kicker">Stock</div>
+  <h2>Availability and trend: is demand really changing?</h2>
+  <p class="lede">Separates real changes in what customers buy from changes caused by what we put on the counter. Showrooms only.</p>
+  <div class="cols">
+    <div>
+      <h3>Filters</h3>
+      <p>Branches · Products · <b>Brick groups:</b> all / on display all year / on display all year, no sale.</p>
+      <h3>1 · Categories</h3>
+      <p>Diamond Jewellery's main categories (MICRO, SUPER MICRO, SUPER GENERIC, GENERIC): share of pieces sold, last 12 months vs the 12 before. Chart: each point = the 12 months to that date. Table adjusts for the change in share of counter stock.</p>
+      <h3>2 · Products</h3>
+      <p>Tiles: how many products are <span class="st c-green">Growing</span> <span class="st c-red">Declining</span> <span class="st c-blue">Follows stock</span> <span class="st c-grey">Stable</span>. Charts: <i>Sold in the last 12 months</i> (rolling), <i>Gold per piece</i> (median gold grams as 18K, by quarter). Tables by product, and by product and branch.</p>
+    </div>
+    <div>
+      <h3>Trend labels</h3>
+      <table class="t wrap">
+        <tr><td>Growing / Declining</td><td>A real change, bigger than chance, even after allowing for the stock on display.</td></tr>
+        <tr><td>Follows stock</td><td>Sales changed, but only as much as the stock on display changed. Not a demand change.</td></tr>
+        <tr><td>Stable</td><td>Within what chance alone would give.</td></tr>
+        <tr><td>New</td><td>Nothing on display a year earlier.</td></tr>
+        <tr><td>Too few to tell</td><td>Too few pieces sold to judge.</td></tr>
+        <tr><td>borderline</td><td>A piece or two would flip the label.</td></tr>
+      </table>
+      <h3>3 · Availability</h3>
+      <p>Tiles: <b>On display all year</b> (brick group × branch with a piece on a counter 9+ of 12 months), <b>No sale in 12 months</b>, <b>Sold per piece held</b>. Table: months on display, pieces on display, sold 12m, sold per 30 days on display, sold per piece held.</p>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Gold price has risen, so heavier products look like they're declining. Products are grouped by gold weight (light: nose pins, tops; medium: rings, pendants; heavy: bracelets, necklaces, bangles) and judged by share within their group, because they all face the same price rise.</div>
+</section>
+
+<!-- 22 -->
+<section class="slide" id="s22"><span class="num">22</span>
+  <div class="kicker">Stock</div>
+  <h2>Stock turn: how fast each brick sells</h2>
+  <p class="lede">Turn = how many times a year the stock of a brick is sold through. Compared against the turn its ideal stock would give.</p>
+  <div class="cols">
+    <div>
+      <h3>Bricks and brick groups</h3>
+      <p><b>Brick</b> = pieces customers treat as interchangeable: Purity · Product · Variety · Type · Weight range (e.g. 18KT · D RING · MICRO · 0.25–0.5ct). <b>Brick group</b> = Purity · Product · Weight range: where recommendations are made.</p>
+      <div class="formula">Turn = pieces sold in a window, per year ÷ average pieces held</div>
+      <p>Measured over 3, 6 and 12 months and blended 60/30/10 (75/25 when one window doesn't qualify). A window only counts if the brick was in stock most of the time.</p>
+      <h3>Filters</h3>
+      <p>Brick groups / Bricks · Whole company or a branch · Item groups · What to do · Find a brick (e.g. D RING). Header button: <span class="btn">Ideal stock</span>.</p>
+    </div>
+    <div>
+      <h3>What to do</h3>
+      <table class="t wrap">
+        <tr><td><span class="st c-green">Buy more</span></td><td>Sells faster than it is stocked.</td></tr>
+        <tr><td><span class="st c-orange">Too much</span></td><td>More stock than its sales need.</td></tr>
+        <tr><td><span class="st c-blue">About right</span></td><td>Turning at the ideal rate.</td></tr>
+        <tr><td><span class="st c-red">Stop stocking</span></td><td>Out of range on thin data, and so are its neighbours.</td></tr>
+        <tr><td><span class="st c-yellow">Hold</span></td><td>Out of range on thin data, but neighbouring weight ranges are healthy.</td></tr>
+        <tr><td><span class="st c-blue">Too new</span></td><td>Only 3 months of history; watch.</td></tr>
+        <tr><td><span class="st c-purple">Sells when stocked</span></td><td>Rarely in stock, but sells fast when it is.</td></tr>
+        <tr><td><span class="st c-grey">Not enough history</span></td><td>Too few stock snapshots to judge.</td></tr>
+      </table>
+      <p style="font-size:13.5px">Tiles: Buy more, Too much, About right, Stop stocking, Too new to judge. Table: now / ideal / change (pcs and ₹), turn, turn at ideal stock, turn 3 · 6 · 12 months, what to do.</p>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Nobody sets a turn target. The ideal turn comes from the ideal stock (a year's forecast sales ÷ ideal pieces), so this page and Ideal stock always agree. Turn is adjusted for the season so a Diwali quarter doesn't look like a normal one.</div>
+</section>
+
+<!-- 23 -->
+<section class="slide" id="s23"><span class="num">23</span>
+  <div class="kicker">Sales</div>
+  <h2>Overview: the company on one screen</h2>
+  <div class="kpis" style="margin:10px 0 16px">
+    <div class="kpi"><div class="l">Stock value</div><div class="v">₹</div><div class="s">▲/▼ vs a week ago</div></div>
+    <div class="kpi"><div class="l">Pieces in stock</div><div class="v">n</div><div class="s">labels</div></div>
+    <div class="kpi"><div class="l">Net sales this FY</div><div class="v">₹</div><div class="s">returns % of gross</div></div>
+    <div class="kpi"><div class="l">Stock turn (annualised)</div><div class="v">×</div><div class="s">days of stock</div></div>
+    <div class="kpi"><div class="l">Value aged over 365 d</div><div class="v">%</div><div class="s">₹</div></div>
+  </div>
+  <div class="cols">
+    <div class="box"><h4>Net sales by month</h4><p>This financial year, month by month. <i>Table</i> shows source, net sales, net pieces.</p></div>
+    <div class="box"><h4>Stock value over time</h4><p>Value of every stock snapshot we hold. <i>Table</i> shows date, source, value, pieces.</p></div>
+  </div>
+  <div class="notes"><b>Say</b>Net sales = sales minus returns. Annualised turn = this year's sales scaled to a full year ÷ stock; days of stock is the same thing expressed in days.</div>
+</section>
+
+<!-- 24 -->
+<section class="slide" id="s24"><span class="num">24</span>
+  <div class="kicker">Sales</div>
+  <h2>Sales: what sold, where, by whom</h2>
+  <div class="cols">
+    <div>
+      <h3>Filters</h3>
+      <p>From – to dates · Branches · Item groups · Salesperson.</p>
+      <h3>Tiles</h3>
+      <table class="t wrap">
+        <tr><td>Net sales</td><td>₹ after returns, net pieces.</td></tr>
+        <tr><td>Returns</td><td>₹, % of gross, number of lines.</td></tr>
+        <tr><td>Average sale value</td><td>Per piece.</td></tr>
+        <tr><td>Median days to sell</td><td>Label date → sale.</td></tr>
+        <tr><td>Bills</td><td>Number of bills.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Sections</h3>
+      <table class="t wrap">
+        <tr><td>Month by month</td><td>Net sales by month and item group.</td></tr>
+        <tr><td>Where and what</td><td>By branch · Top 10 items.</td></tr>
+        <tr><td>Speed and sets</td><td>How long items took to sell (days from label to sale) · Sold whole or split (sets).</td></tr>
+        <tr><td>People</td><td>Salespeople table · Returns.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Older periods partly come from a legacy file with label value and no returns; the page says so when that applies.</div>
+</section>
+
+<!-- 25 -->
+<section class="slide" id="s25"><span class="num">25</span>
+  <div class="kicker">Sales</div>
+  <h2>Salespeople: a fair scorecard</h2>
+  <p class="lede">Each person compared with colleagues at the same branch, not with other branches.</p>
+  <div class="cols">
+    <div>
+      <h3>Filters and tiles</h3>
+      <p>Dates · Branches · <b>Regular sellers</b> (enough lines to judge) or <b>Everyone</b>.</p>
+      <p>Tiles: Salespeople · Their net sales · Average bill · Returns · <b>Worth a look</b> (people with a red or orange note).</p>
+      <h3>Scorecard columns</h3>
+      <table class="t wrap">
+        <tr><td>Net sales · Bills · Avg bill</td><td>Volume.</td></tr>
+        <tr><td>Discount · vs colleagues</td><td>Average discount, and points above/below others at the branch.</td></tr>
+        <tr><td>Returns</td><td>Share of their sales returned.</td></tr>
+        <tr><td>Old stock</td><td>Share of their sales that were aged pieces.</td></tr>
+        <tr><td>vs branch · Rank</td><td>Their sales against the branch average (×), and rank.</td></tr>
+        <tr><td>Notes</td><td><span class="pill p-red">high discounts</span> <span class="pill p-green">low discounts</span> <span class="pill p-orange">high returns</span> <span class="pill p-green">clears old stock</span></td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>One person's page</h3>
+      <p>Click a name. Dates + <span class="btn pri">Show</span>.</p>
+      <ul>
+        <li>Tiles: Net sales (rank at branch), Bills (average, units per bill), Discount given, Returns.</li>
+        <li><b>Over time</b>: net sales by month.</li>
+        <li><b>What they sell</b>: by item group (vs the branch mix), top products.</li>
+        <li><b>Colleagues</b>: regular sellers at the same branch.</li>
+        <li><b>Recent sales</b>: last 40 lines.</li>
+      </ul>
+      <p style="font-size:13.5px; color:var(--muted)">ERP sales only. Owners and shared accounts are left out (Settings → Salespeople). A return counts against whoever made the original sale.</p>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>“Clears old stock” is a good note: this person sells aged pieces more than colleagues do. It is a conversation starter, not a verdict.</div>
+</section>
+
+<!-- 26 -->
+<section class="slide" id="s26"><span class="num">26</span>
+  <div class="kicker">Sales</div>
+  <h2>Seasons and festivals</h2>
+  <p class="lede">Five years of sales show when each item group sells. Festival dates turn that into what to prepare.</p>
+  <div class="cols">
+    <div>
+      <table class="t wrap">
+        <tr><td>Season notes ✦</td><td>AI-written notes on the season ahead. <span class="btn">Write notes</span> (managers).</td></tr>
+        <tr><td>The yearly pattern</td><td><i>When each item group sells</i>: 1.0× = an average month, April to March.</td></tr>
+        <tr><td>Coming up</td><td>Next festivals with “in N days” (orange under a week).</td></tr>
+        <tr><td>Festival stock</td><td>What to hold for the next festival (from 90 days to 7 days before).</td></tr>
+        <tr><td>The next 90 days by product</td><td>Expected sales per product.</td></tr>
+        <tr><td>Festival lift by item group</td><td>How much more each group sells around each festival.</td></tr>
+        <tr><td>Product by product</td><td>Pick an item group: monthly pattern for each of its products.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Header button</h3>
+      <p><span class="btn">Festival dates</span> opens Settings → Festivals, where dates are added or corrected each year (Diwali, Dhanteras, Akshaya Tritiya… move every year).</p>
+      <h3>Rules that use this</h3>
+      <ul>
+        <li>Festival buying window: 21 days before to 3 days after.</li>
+        <li>No new markdowns from 21 days before a festival: aged pieces often sell at full price then.</li>
+        <li>Hold at least 2× expected festival sales.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>The yearly exports leave out sales of order-booked pieces. A product needs about 100 pieces sold a year to get its own pattern; below that it uses its item group's.</div>
+</section>
+
+<!-- 27 -->
+<section class="slide" id="s27"><span class="num">27</span>
+  <div class="kicker">Sales</div>
+  <h2>Insights: five findings, each with an action</h2>
+  <p class="lede">Analyses over the last 12 months (set in Settings → Insights). Each card ends with a bold <b>Action:</b> line.</p>
+  <div class="kpis" style="margin-bottom:14px">
+    <div class="kpi"><div class="l">Aged stock (over 365 days)</div><div class="v">₹</div><div class="s">% of stock</div></div>
+    <div class="kpi"><div class="l">Cost of holding it</div><div class="v">₹ / month</div><div class="s">at 12% a year</div></div>
+    <div class="kpi"><div class="l">Clearance candidates</div><div class="v">₹</div><div class="s">pieces · recovery</div></div>
+    <div class="kpi"><div class="l">Data suggests 'aged' from</div><div class="v">days</div><div class="s">setting now 365</div></div>
+  </div>
+  <table class="t wrap">
+    <tr><td>Selling speed falls the longer a piece sits</td><td>Share of pieces sold each month, by age. A new piece sells several times faster than a 6–12-month-old one.</td></tr>
+    <tr><td>Supplier performance at the same price points</td><td>Each supplier against the company rate, price band for price band.</td></tr>
+    <tr><td>Are we holding what customers buy?</td><td>Share of stock vs share of sales by price band; months of stock per item at the current rate.</td></tr>
+    <tr><td>Exhibitions vs showrooms</td><td>Age and discount of what each channel sells.</td></tr>
+    <tr><td>Clearance candidates</td><td>Pieces over 3 years old, with recovery = metal + 70% of diamond value.</td></tr>
+  </table>
+  <div class="notes"><b>Say</b>“Cost of holding it” puts a monthly rupee figure on aged stock: money tied up at 12% a year. The “Data suggests 'aged' from” tile compares the setting with where selling speed actually drops.</div>
+</section>
+
+<!-- 28 -->
+<section class="slide" id="s28"><span class="num">28</span>
+  <div class="kicker">Tools</div>
+  <h2>Look up: find anything</h2>
+  <p class="lede">The search box in the top bar, on every page.</p>
+  <table class="t wrap">
+    <tr><th style="width:22%">Type</th><th>You get</th></tr>
+    <tr><td>A barcode (DRN21585)</td><td><span class="pill p-green">In stock</span> / <span class="pill p-blue">Sold</span> / <span class="pill p-grey">Not in stock now</span>; item, where, value, age, weight, group, supplier, label date, order no.; <b>where it has been</b> (from stock snapshots); <b>sales</b> (date, bill, branch, salesperson, amount, returns); recommendations that include it.</td></tr>
+    <tr><td>A product (D RING)</td><td>Pieces and value in stock, sold in 12 months; stock by branch; when it sells (season chart); net sales by month; brick groups with stock turn; open recommendations.</td></tr>
+    <tr><td>A salesperson</td><td>Link to their scorecard page.</td></tr>
+    <tr><td>A brick group (14KT · D TOPS)</td><td>Matching bricks and groups with pieces and status, linking to Stock turn.</td></tr>
+    <tr><td>Any word</td><td>Recommendations whose title matches.</td></tr>
+  </table>
+  <div class="notes"><b>Say</b>Partial text works: “DRN215” or “TOPS”. This is the fastest way to answer “where is this piece?” or “how is this product doing?”.</div>
+</section>
+
+<!-- 29 -->
+<section class="slide" id="s29"><span class="num">29</span>
+  <div class="kicker">Tools</div>
+  <h2>Ask Stockwise ✦</h2>
+  <p class="lede">A side panel on every page. Ask in plain words; answers come from the company's data and show the lookups behind them.</p>
+  <div class="cols">
+    <div>
+      <h3>Examples it offers</h3>
+      <ul>
+        <li>Why is this recommended?</li>
+        <li>Which products are we overstocked in, and where?</li>
+        <li>How did sales in the last 4 weeks compare with the 4 weeks before?</li>
+        <li>What should we prepare for the next festival?</li>
+        <li>Which recommendations would free up the most cash?</li>
+      </ul>
+      <p>“This” means the page you're on. Follow-up questions keep the context.</p>
+    </div>
+    <div>
+      <h3>Panel buttons</h3>
+      <table class="t wrap">
+        <tr><td>✦ Ask (bottom right)</td><td>Opens the panel; the page stays usable beside it.</td></tr>
+        <tr><td>⟲ Earlier chats</td><td>Your previous conversations.</td></tr>
+        <tr><td>+ New chat</td><td>Start fresh.</td></tr>
+        <tr><td>🗑 Delete this chat</td><td>Removes it (and any business notes saved from it).</td></tr>
+        <tr><td>Send (Enter)</td><td>Ask.</td></tr>
+      </table>
+      <h3>Business notes</h3>
+      <p>Tell it a fact (“Opera House is a franchise; its stock is curated”) and it offers to save it as a business note that every AI feature then reads. Managers save; admins edit or remove (Settings → AI).</p>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>It is read-only: it can't change anything. Notes never change recommendations; only settings do, which keeps every recommendation explainable. AI cost is capped per day and visible in Settings → AI.</div>
+</section>
+
+<!-- 30 -->
+<section class="slide" id="s30"><span class="num">30</span>
+  <div class="kicker">Admin</div>
+  <h2>Data quality: can we trust today's numbers?</h2>
+  <div class="cols">
+    <div>
+      <h3>Accuracy audit</h3>
+      <p>passed · failed · for information, by layer:</p>
+      <ol style="padding-left:20px">
+        <li><b>Database vs ERP</b>: our totals match the ERP's.</li>
+        <li><b>Sources vs each other</b>: stock and sales agree.</li>
+        <li><b>Stock-flow continuity</b>: yesterday's stock + in − out = today's.</li>
+      </ol>
+      <p>Failed checks are listed (check, scope, expected, actual, note). <span class="btn">⤓ Exceptions (Excel)</span>. Passed and info checks sit in a fold.</p>
+    </div>
+    <div>
+      <h3>Bills to check</h3>
+      <p><i>Unusual sale lines</i>: billed above label value, at a large discount, or at zero. Often a correct exception (scheme, exchange, staff sale) but worth confirming with the branch.</p>
+      <h3>Run history</h3>
+      <ul>
+        <li><b>Recommendation refreshes</b></li>
+        <li><b>Stock pipeline runs</b></li>
+        <li><b>Sales loads</b> (a failed load never leaves half-written data)</li>
+        <li><b>Past-date stock snapshots</b>: <span class="pill p-orange">quarantined</span> ones failed a check and are not used anywhere</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>Statuses are coloured: green success/loaded, red failed, orange quarantined, blue running. If the orange strip appears at the top of any page, this is the page to open.</div>
+</section>
+
+<!-- 31 -->
+<section class="slide" id="s31"><span class="num">31</span>
+  <div class="kicker">Admin</div>
+  <h2>Audit: every number recalculated independently</h2>
+  <p class="lede">A second, separate calculation of the dashboard's figures, product by branch, with the working shown step by step.</p>
+  <div class="cols">
+    <div>
+      <h3>Running one</h3>
+      <p>Pick a Branch and Product (or all) → <span class="btn pri">Run audit</span>. A progress bar shows while it runs. Managers only.</p>
+      <h3>Results</h3>
+      <ul>
+        <li>Tiles: Products audited, <span class="pill p-green">Pass</span>, <span class="pill p-red">Fail</span>, <span class="pill p-yellow">Review</span>, Last run.</li>
+        <li><b>By metric</b>: pass / fail / review per metric; click a number to filter.</li>
+        <li><b>Results</b>: product, branch, metric, stock, dashboard value, audit value, difference, status, reason. Filter by status, metric, branch, product.</li>
+        <li><b>Assumptions and open points</b>.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Drill down</h3>
+      <p>Click a product: <b>Dashboard against audit</b>, then <b>Working</b>: for each metric, every step with its formula, value, source and dates.</p>
+      <h3>Buttons</h3>
+      <table class="t wrap">
+        <tr><td>History</td><td>Every run: who, scope, version, pass/fail/review, Excel.</td></tr>
+        <tr><td>Compare runs</td><td>Pick two runs → what changed status between them, and why.</td></tr>
+        <tr><td>⤓ Excel</td><td>The whole run as a workbook.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>This is how anyone can check a figure without trusting the dashboard: the audit shows exactly how the number was built and from which data.</div>
+</section>
+
+<!-- 32 -->
+<section class="slide" id="s32"><span class="num">32</span>
+  <div class="kicker">Admin</div>
+  <h2>Settings: the ten tabs (admins only)</h2>
+  <p class="lede">Every change is saved straight away, recorded with who and when, and used from the next refresh.</p>
+  <table class="t wrap">
+    <tr><th style="width:22%">Tab</th><th>What you set</th></tr>
+    <tr><td>Business rules</td><td>All the thresholds behind recommendations and calculations, in sections, each with its own <span class="btn pri">Save</span> (next two slides).</td></tr>
+    <tr><td>Salespeople</td><td>ERP sales code → name, HR code, main branch, type (salesperson / owner / shared account), active, left on, note. Match status: <span class="pill p-green">matched</span> <span class="pill p-yellow">name match</span> <span class="pill p-blue">manual</span> <span class="pill p-orange">unmapped</span>. Badge shows how many to review.</td></tr>
+    <tr><td>Branches</td><td>ERP branch → short name, HR code, place, type (showroom, exhibition…), active.</td></tr>
+    <tr><td>Locations</td><td>Each ERP stock location: labels now, kind (counter, approval, transit, repair…), <b>Counts as stock</b> tick, note. Badge: “n to classify” for new ones.</td></tr>
+    <tr><td>Voucher types</td><td>Each ERP voucher and series: how often seen, effect on stock (new purchase, transfer, return…), note.</td></tr>
+    <tr><td>Ideal stock by group</td><td><b>Set a value for a group</b>: replacement time, display minimum, grade… for one product or brick group. <b>Values set for groups</b> and <b>Ideal numbers set by hand</b> lists, each with 🗑 remove.</td></tr>
+    <tr><td>Festivals</td><td>Add or correct a festival date (name, date, note) → <span class="btn pri">Save</span>; list of dates with 🗑.</td></tr>
+    <tr><td>AI</td><td><b>Business notes</b> (add, edit, remove) and <b>AI usage</b>: cost today vs daily limit, last 30 days, by person and feature.</td></tr>
+    <tr><td>Users</td><td>Next slide but two.</td></tr>
+    <tr><td>Change history</td><td>Every settings change: when, who, what, item, before, after.</td></tr>
+  </table>
+  <div class="notes"><b>Say</b>Rows on Salespeople, Branches, Locations and Voucher types save as soon as you change a box: a green tick confirms. The orange badges on tabs mean something new appeared in the ERP and needs classifying.</div>
+</section>
+
+<!-- 33 -->
+<section class="slide" id="s33"><span class="num">33</span>
+  <div class="kicker">Admin</div>
+  <h2>Business rules (1 of 2)</h2>
+  <p class="lede">The defaults today. Hover ⓘ in the app for the full explanation of each.</p>
+  <div class="cols">
+    <div>
+      <h3>Scope</h3>
+      <table class="t wrap"><tr><td>Leave out these item groups</td><td>Customer Diamond</td></tr><tr><td>Leave out these products</td><td>none</td></tr></table>
+      <h3>Targets</h3>
+      <table class="t wrap">
+        <tr><td>Overstocked above</td><td>365 days of stock</td></tr>
+        <tr><td>Understocked below</td><td>60 days of stock</td></tr>
+        <tr><td>A piece is aged after</td><td>365 days</td></tr>
+        <tr><td>Largest discount suggested</td><td>15%</td></tr>
+        <tr><td>Markdown steps</td><td>365 / 730 days → 5 / 10 / 15%</td></tr>
+      </table>
+      <h3>Demand</h3>
+      <table class="t wrap">
+        <tr><td>Selling rate over the last</td><td>180 days</td></tr>
+        <tr><td>Counts as selling after</td><td>2 pieces</td></tr>
+        <tr><td>Group similar pieces by</td><td>item, price band, carat band</td></tr>
+        <tr><td>Price bands</td><td>₹50k / 1L / 2L / 3L / 5L / 10L</td></tr>
+        <tr><td>Carat bands</td><td>0.1 / 0.25 / 0.5 / 1 / 2 ct</td></tr>
+        <tr><td>Never suggest buying</td><td>Broken Dia Jew, Customer Diamond</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Turn measurement</h3>
+      <table class="t wrap">
+        <tr><td>Window counts when in stock</td><td>60% of the time</td></tr>
+        <tr><td>Weights 3 / 6 / 12 months</td><td>60 / 30 / 10%</td></tr>
+        <tr><td>Brick group made of</td><td>purity, product, weight range</td></tr>
+        <tr><td>Weight ranges</td><td>0.1 / 0.25 / 0.5 / 1 / 2 / 5 ct</td></tr>
+      </table>
+      <h3>Demand forecast</h3>
+      <table class="t wrap">
+        <tr><td>Leave customer orders out</td><td>On</td></tr>
+        <tr><td>Recent rate over</td><td>12 months, weight halves every 6</td></tr>
+        <tr><td>Follow the trend</td><td>On, limited to ±30%</td></tr>
+        <tr><td>Follow the seasonal pattern</td><td>Off (Diwali moves between Oct and Nov)</td></tr>
+        <tr><td>Sales response to pieces held</td><td>0.5 (twice the pieces → about 1.4× the sales)</td></tr>
+        <tr><td>Accuracy test over</td><td>24 months</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>The section links at the top of the tab jump straight to each section. After saving, a green message confirms: “recommendations use the new rules from the next refresh”.</div>
+</section>
+
+<!-- 34 -->
+<section class="slide" id="s34"><span class="num">34</span>
+  <div class="kicker">Admin</div>
+  <h2>Business rules (2 of 2)</h2>
+  <div class="cols">
+    <div>
+      <h3>Ideal stock</h3>
+      <table class="t wrap">
+        <tr><td>Replacement time</td><td>45 days</td></tr>
+        <tr><td>Stock reviewed every</td><td>7 days</td></tr>
+        <tr><td>Enough stock: grade A / B / C</td><td>95 / 90 / 80% of the time</td></tr>
+        <tr><td>Grade A / B</td><td>top 20% / next 30% by sales value</td></tr>
+        <tr><td>Display minimum</td><td>1 piece, for groups sold in the last 12 months</td></tr>
+        <tr><td>Hold for choice at least</td><td>18 months of demand</td></tr>
+        <tr><td>Another piece while it adds</td><td>a sale a year per 2.8 pieces</td></tr>
+        <tr><td>Never below choice ideal</td><td>KJ1, KJ4, KJ5, KJ7, KJ8</td></tr>
+        <tr><td>Smallest change / leave within</td><td>2 pieces / 20%</td></tr>
+        <tr><td>Review a hand-set ideal after</td><td>90 days</td></tr>
+        <tr><td>Stop stocking after</td><td>9 of 12 months on display, no sale</td></tr>
+      </table>
+      <h3>Stock movement</h3>
+      <table class="t wrap"><tr><td>Weighted demand</td><td>50 / 30 / 20% on 3 / 6 / 12 months</td></tr><tr><td>Trend</td><td>±25%; too few under 8 pieces</td></tr></table>
+    </div>
+    <div>
+      <h3>Availability and trend</h3>
+      <table class="t wrap"><tr><td>Available all year</td><td>9 of 12 months on display</td></tr><tr><td>Real change</td><td>2 × √(pieces sold)</td></tr><tr><td>Share trend from</td><td>10% change in share</td></tr></table>
+      <h3>Seasonality</h3>
+      <table class="t wrap"><tr><td>Adjust turn for season</td><td>On</td></tr><tr><td>Festival window</td><td>21 days before → 3 after</td></tr><tr><td>Hold markdowns</td><td>from 21 days before</td></tr><tr><td>Prepare from</td><td>90 days ahead; hold 2× festival sales</td></tr></table>
+      <h3>Sets · Transfers · Discounts</h3>
+      <table class="t wrap"><tr><td>Broken set worth at least</td><td>₹25,000</td></tr><tr><td>Transfers</td><td>On; fill to 180 days; min ₹25,000; oldest first</td></tr><tr><td>Fast-selling below</td><td>90 days of stock</td></tr></table>
+      <h3>Insights · Money</h3>
+      <table class="t wrap"><tr><td>Look back</td><td>12 months</td></tr><tr><td>Score suppliers with</td><td>40+ pieces</td></tr><tr><td>Liquidation after</td><td>1,095 days; recover 70% of diamond</td></tr><tr><td>Cost of money</td><td>12% a year</td></tr></table>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>These are business decisions, not technical settings. If the team feels markdowns come too early, the answer is to change “A piece is aged after”, and the change history records who changed it and when.</div>
+</section>
+
+<!-- 35 -->
+<section class="slide" id="s35"><span class="num">35</span>
+  <div class="kicker">Admin</div>
+  <h2>Users and your account</h2>
+  <div class="cols">
+    <div>
+      <h3>Settings → Users</h3>
+      <table class="t wrap">
+        <tr><td>Users table</td><td>Name (editable, 💾 save), username, role (drop-down), status: <span class="pill p-green">Active</span> <span class="pill p-yellow">Temporary password</span> <span class="pill p-red">Locked (wrong passwords)</span> <span class="pill p-grey">Disabled</span>; last sign-in; signed-in browsers.</td></tr>
+        <tr><td>Set password</td><td>Give a temporary password.</td></tr>
+        <tr><td>Sign out</td><td>Sign that person out of every browser.</td></tr>
+        <tr><td>Disable / Enable</td><td>Block or restore access.</td></tr>
+        <tr><td>Unlock</td><td>After too many wrong passwords.</td></tr>
+        <tr><td>Add a user</td><td>Name, username, role, temporary password → <span class="btn pri">+ Add user</span>.</td></tr>
+        <tr><td>Recent sign-in attempts</td><td>When, username typed, result, from where.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Your menu → Account and password</h3>
+      <p>Current password, new password (8+ characters), again → <span class="btn pri">Change password</span>. Other signed-in browsers are signed out.</p>
+      <p>After signing in with a temporary password, this page opens first and you must choose your own.</p>
+      <h3>Sign out</h3>
+      <p>From your menu, top right.</p>
+    </div>
+  </div>
+  <div class="notes"><b>Say</b>You can't change your own role or disable yourself; another admin has to.</div>
+</section>
+
+<!-- 36 -->
+<section class="slide" id="s36"><span class="num">36</span>
+  <div class="kicker">Words</div>
+  <h2>Glossary (1 of 2)</h2>
+  <table class="t wrap">
+    <tr><td>Label / barcode</td><td>One ERP stock line with its own barcode (e.g. DRN21585). One label can hold more than one piece.</td></tr>
+    <tr><td>Piece</td><td>One item. <b>A set counts as one piece</b> on stock pages.</td></tr>
+    <tr><td>Set</td><td>Pieces sold together (necklace + earrings), sharing a set code. <b>Broken set</b>: one member sold or moved away, or pieces in different places.</td></tr>
+    <tr><td>Item group</td><td>ERP classification group (Diamond Jewellery, D Kundan Jewellery, Broken Dia Jew…).</td></tr>
+    <tr><td>Product</td><td>ERP item name (D RING, D TOPS, D NECKLACE…).</td></tr>
+    <tr><td>Category</td><td>On Stock by category: Business Studio's seven. On Availability: MICRO, SUPER MICRO, GENERIC…</td></tr>
+    <tr><td>Brick</td><td>Interchangeable pieces: purity · product · variety · type · weight range.</td></tr>
+    <tr><td>Brick group</td><td>Purity · product · weight range (e.g. 18KT · D RING · 0.25–0.5ct). Where recommendations are made.</td></tr>
+    <tr><td>Branch / showroom</td><td>KJ1 Shahid Chowk, KJ2, KJ3 Itwari, KJ4 Yavatmal, KJ5 Amravati, KJ7 Marble House, KJ8 Chandrapur; plus HO, exhibitions.</td></tr>
+    <tr><td>Location / counter</td><td>Where a label sits inside a branch. <b>On display</b> = on a showroom counter.</td></tr>
+    <tr><td>On approval</td><td>Out with a customer to try, not yet billed. <b>Stale</b> after the chosen days.</td></tr>
+    <tr><td>In transit</td><td>Moving between branches.</td></tr>
+    <tr><td>Age</td><td>Days since the label was made. <b>Aged</b> after 365 days.</td></tr>
+    <tr><td>Value</td><td>Stock: Item Amt + other charges, before GST. Sales: taxable amount, before GST.</td></tr>
+    <tr><td>Net sales</td><td>Sales minus returns.</td></tr>
+  </table>
+</section>
+
+<!-- 37 -->
+<section class="slide" id="s37"><span class="num">37</span>
+  <div class="kicker">Words</div>
+  <h2>Glossary (2 of 2)</h2>
+  <table class="t wrap">
+    <tr><td>Days of stock</td><td>How many days the stock on hand lasts at the current selling rate.</td></tr>
+    <tr><td>Holding days</td><td>How long stock typically sits: 365 ÷ turn.</td></tr>
+    <tr><td>Stock turn</td><td>Times a year the stock is sold through: yearly pieces sold ÷ average pieces held.</td></tr>
+    <tr><td>Weighted demand</td><td>Pieces sold a month, leaning on recent months (50/30/20 on 3/6/12 months).</td></tr>
+    <tr><td>Forecast</td><td>Expected pieces sold per month per product and branch, used for ideal stock.</td></tr>
+    <tr><td>Reorder point</td><td>Stock level at which to reorder so the replacement arrives in time.</td></tr>
+    <tr><td>Ideal stock</td><td>Pieces we should hold. <b>Suggested</b> = Stockwise's number; <b>Ideal</b> = the number in use (suggested, or yours).</td></tr>
+    <tr><td>Grade A / B / C</td><td>Groups ranked by sales value; A groups get the most safety stock.</td></tr>
+    <tr><td>Replacement time</td><td>Days from deciding to restock until the piece is on the counter (45).</td></tr>
+    <tr><td>Sold %</td><td>Sold ÷ (stock at the start + new pieces in the period).</td></tr>
+    <tr><td>New stock</td><td>Labelled for the first time (a purchase), not a relabel, return or transfer.</td></tr>
+    <tr><td>Trend</td><td>Growing / Declining / Stable / Follows stock / New / Too few to tell.</td></tr>
+    <tr><td>Confidence</td><td>High / Medium / Low on a recommendation: how much history backs it.</td></tr>
+    <tr><td>Recovery value</td><td>If broken up: metal + 70% of diamond value.</td></tr>
+    <tr><td>Final sales day</td><td>The last day whose sales are fully loaded.</td></tr>
+    <tr><td>Snapshot</td><td>The whole stock as of one date. Quarantined = failed a check, not used.</td></tr>
+  </table>
+</section>
+
+<!-- 38 -->
+<section class="slide" id="s38"><span class="num">38</span>
+  <div class="kicker">In practice</div>
+  <h2>A week with Stockwise</h2>
+  <p class="lede">Ten minutes a day on Recommendations; the rest when a question comes up.</p>
+  <div class="cols">
+    <div>
+      <table class="t wrap">
+        <tr><td>Daily</td><td>Check the freshness line. Open <b>Recommendations → To review</b>, most important first. Approve, dismiss or snooze each; add a note when dismissing. Mark approved ones complete when done.</td></tr>
+        <tr><td>Monday</td><td>Read the <b>Weekly brief</b>. Export <b>transfer slips</b> (approved only) and <b>markdown lists</b> for the branches.</td></tr>
+        <tr><td>Weekly</td><td><b>Ideal stock</b>: the Buy more and Too much tiles; review numbers marked “due”. <b>Stock movement</b>: days of stock and reorder point by branch.</td></tr>
+        <tr><td>Monthly</td><td><b>Outcomes</b>: are approved recommendations working better than dismissed ones? <b>Salespeople</b> scorecard. <b>Availability and trend</b>: what is really growing.</td></tr>
+        <tr><td>Before festivals</td><td><b>Seasons and festivals</b>: festival stock, next 90 days. Check festival dates in Settings.</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="box tint">
+        <h4>Three things to remember</h4>
+        <ol style="padding-left:18px; margin:0">
+          <li>Every number comes from the ERP, and the Audit page can prove it.</li>
+          <li>Recommendations come only from the business rules, so if one is consistently wrong, change the rule in Settings, not the data.</li>
+          <li>Every decision and every change is recorded with a name, and its outcome is followed.</li>
+        </ol>
+      </div>
+      <h3>Any question</h3>
+      <p>Type it into <b>Look up</b> or <b>Ask Stockwise</b>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+<script>
+(function () {
+  const nb = document.getElementById("notes-btn");
+  nb.addEventListener("click", function () {
+    document.body.classList.toggle("hide-notes");
+    nb.textContent = document.body.classList.contains("hide-notes") ? "Show talking points" : "Hide talking points";
+  });
+  document.getElementById("theme-btn").addEventListener("click", function () {
+    const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches;
+    r.dataset.theme = dark ? "light" : "dark";
+  });
+})();
+</script>
+</body>
+</html>

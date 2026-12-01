@@ -5,7 +5,9 @@ Business Studio takes the category from which export a row came from, so each pu
 The main diamond pull is split per set (set code, or the piece's own barcode): a set with any loose diamond
 (or an SD set code) is Loose; one with any D Kundan Jewellery / Kundan / Polki piece (or a DPK set code) is
 Kundan; watches are Watch; the rest is Diamond. Customer Diamond is not loaded.
-Value is the ERP Item Amt plus Other Charges, as in Business Studio's files.
+Value is the ERP Item Amt plus Other Charges, as in Business Studio's files; Stone Mala takes Item Amt alone.
+Platinum: the gold in a platinum piece sits in the ERP's stone line at the rate typed at labelling (often Rs 75/g);
+Business Studio prices it at the day's 18K gold rate, so stock_value does too (see platinum_value).
 """
 import json
 
@@ -64,8 +66,35 @@ def assign(frames, cfg):
             df["stock_category"] = main_categories(df, rules)
         parts.append(df)
     out = pd.concat(parts, ignore_index=True)
-    out["stock_value"] = out["item_amt"].fillna(0) + out["other_charges"].fillna(0)
+    # Business Studio's value: Item Amt + Other Charges, except Stone Mala, which it values at Item Amt alone
+    other = out["other_charges"].fillna(0).where(out["stock_category"] != "stone_mala", 0)
+    out["stock_value"] = out["item_amt"].fillna(0) + other
+    pt = out["stock_category"] == "platinum"
+    if pt.any():
+        out.loc[pt, "stock_value"] += platinum_gold_change(out[pt], gold_rate_18k(out), cfg["platinum_gold"])
     return unique_barcodes(out), left_out
+
+
+def gold_rate_18k(df):
+    """The day's 18K gold rate per gram: the rate most 18K (purity 75) labels in the same pulls carry."""
+    rates = df.loc[df["purity"].eq(75) & df["rate"].gt(0), "rate"]
+    if rates.empty:
+        raise ValueError("No 18K labels in the pulls, so no gold rate to price the gold in platinum pieces.")
+    return float(rates.mode().iloc[0])
+
+
+def platinum_gold_change(pt, rate_18k, rules):
+    """Change to each platinum label's value when its gold is priced at today's 18K rate.
+
+    The ERP stone line holds diamonds + colour stones (carats) and the gold (grams). Gold grams = stone wt minus
+    the diamond and colour-stone carats in grams; its ERP amount = stone amt minus diamond and colour-stone amt.
+    Only repriced when that part is priced like metal (under rules['max_rate_per_g'] a gram), so a stone line
+    holding real stones is left as the ERP has it."""
+    num = lambda c: pt[c].astype(float).fillna(0)
+    gold_g = (num("stone_wt") - (num("dia_wt") + num("cst_wt")) * rules["grams_per_carat"]).round(3)
+    gold_amt = num("stone_amt") - num("dia_amt") - num("cst_amt")
+    is_gold = (gold_g > 0) & (gold_amt > 0) & (gold_amt < gold_g * rules["max_rate_per_g"])
+    return (gold_g * rate_18k - gold_amt).where(is_gold, 0).round(2)
 
 
 def unique_barcodes(df):

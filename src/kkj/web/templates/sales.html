@@ -35,10 +35,12 @@
   <div class="col-lg-6">{{ ui.chart("c-branch", fig_branch, "By branch", t=t_branch) }}</div>
   <div class="col-lg-6">{{ ui.chart("c-items", fig_items, "Top 10 items", t=t_items) }}</div>
 </div>
-{% if t_sets.rows %}{{ ui.section("Sets") }}
-<div class="mb-3">{{ ui.table_card("Sold whole or split", t_sets, icon="ti-stack-2") }}</div>{% endif %}
-{{ ui.section("Speed and people") }}
-<div class="mb-3">{{ ui.chart("c-age", fig_age, "How long items took to sell", "Pieces sold, by days from label date to sale") }}</div>
+{{ ui.section("Speed and sets") }}
+<div class="row row-cards mb-3">
+  <div class="{{ 'col-lg-6' if t_sets.rows else 'col-12' }}">{{ ui.chart("c-age", fig_age, "How long items took to sell", "Pieces sold, by days from label date to sale") }}</div>
+  {% if t_sets.rows %}<div class="col-lg-6">{{ ui.table_card("Sold whole or split", t_sets, icon="ti-stack-2") }}</div>{% endif %}
+</div>
+{{ ui.section("People") }}
 <div class="mb-3">{{ ui.table_card("Salespeople", t_team, icon="ti-users") }}</div>
 {% if t_returns.rows %}
 <div class="mb-3">{{ ui.table_card("Returns", t_returns, icon="ti-arrow-back-up") }}</div>

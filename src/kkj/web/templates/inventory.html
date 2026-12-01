@@ -26,7 +26,7 @@
 <div class="empty"><p class="empty-title">No stock for these filters</p></div>
 {% else %}
 <div class="row row-cards mb-3">{% for k in kpis %}{{ ui.kpi(*k) }}{% endfor %}</div>
-<div class="small text-secondary mb-3">As of {{ as_of | date }} · values before GST</div>
+<div class="small text-secondary mb-3">As of {{ as_of | date }} · Item Amt + other charges, before GST · HO MD Counter and melting stock left out</div>
 
 {{ ui.section("Where the stock is") }}
 <div class="row row-cards mb-3">

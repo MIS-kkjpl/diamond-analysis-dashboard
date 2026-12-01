@@ -101,7 +101,7 @@ def run(stamp, fetch_first, load):
                                                stock_value=("stock_value", "sum")).reindex(CATEGORIES).fillna(0)
     log.info(f"Stock for {snapshot_date:%d/%m/%Y} in Business Studio's categories:\n"
              + summary.to_string(formatters={"stock_value": "{:,.2f}".format})
-             + f"\nTotal value (Item Amt + Other Charges) {df['stock_value'].sum():,.2f}; left out: {left_out}")
+             + f"\nTotal value (Item Amt + Other Charges; Stone Mala Item Amt only) {df['stock_value'].sum():,.2f}; left out: {left_out}")
     if not load:
         log.info("--no-load: checked only, nothing written to the database.")
         return True

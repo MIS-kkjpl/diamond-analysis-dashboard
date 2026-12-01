@@ -133,6 +133,7 @@ ON CONFLICT (location) DO NOTHING;
 -- them out, so erp.stock_snapshot stays the available stock; this records what is held for customer orders.
 SET ROLE erp_etl;
 CREATE TABLE IF NOT EXISTS erp.order_snapshot (LIKE erp.stock_snapshot INCLUDING DEFAULTS INCLUDING CONSTRAINTS);
+ALTER TABLE erp.order_snapshot ADD COLUMN IF NOT EXISTS huid text;
 GRANT SELECT ON erp.order_snapshot TO powerbi_reader;
 RESET ROLE;
 GRANT SELECT ON erp.order_snapshot TO dashboard_app;

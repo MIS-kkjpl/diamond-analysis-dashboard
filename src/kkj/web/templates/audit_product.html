@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% import "_audit_status.html" as au %}
+{% block title %}{{ product }} · Audit · Stockwise{% endblock %}
+{% block pretitle %}<a href="/audit?run={{ info.run_id }}">Audit</a> · {{ branch.split(" / ")[0] }}{% endblock %}
+{% block page_title %}{{ product }}{% endblock %}
+{% block content %}
+<div class="small text-secondary mb-3">
+  Run #{{ info.run_id }} · {{ info.finished | date("%d %b %Y %H:%M") }} · figures as of {{ info.as_of | date }} · stock of {{ info.stock_date | date }}
+</div>
+
+{{ ui.section("Dashboard against audit") }}
+<div class="card mb-3">
+  {% if rows %}{{ au.results_table(rows, info.run_id, link=False) }}{% else %}<div class="card-body text-secondary">No results for this product here.</div>{% endif %}
+</div>
+
+{{ ui.section("Working") }}
+{% for metric, steps in trace.items() %}
+<div class="card mb-2">
+  <div class="card-header py-2"><h3 class="card-title">{{ metric }}</h3></div>
+  <div class="table-responsive">
+  <table class="table table-sm card-table">
+    <thead><tr><th>Step</th><th>Formula</th><th class="text-end">Value</th><th>Source</th><th>Dates</th></tr></thead>
+    <tbody>{% for s in steps %}
+      <tr><td class="text-nowrap">{{ s.step }}</td><td class="small font-monospace">{{ s.formula }}</td>
+          <td class="text-end">{{ s.value_t }}</td><td class="small">{{ s.source or "" }}</td><td class="small text-nowrap">{{ s.date_range or "" }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</div>
+{% else %}
+<div class="empty"><p class="empty-title">No working saved for this product</p></div>
+{% endfor %}
+{% endblock %}

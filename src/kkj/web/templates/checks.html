@@ -17,7 +17,9 @@
           {%- if k == "status" -%}
             <span class="badge bg-{{ {'success': 'green', 'loaded': 'green', 'failed': 'red', 'quarantined': 'orange', 'running': 'blue'}.get(v, 'secondary') }}-lt">{{ v }}</span>
           {%- elif k in ("started",) %}{{ v | date("%d %b %Y %H:%M") }}
-          {%- elif v is none %}<span class="text-secondary">–</span>
+          {%- elif v is none %}–
+          {%- elif v.strftime is defined %}{{ v | date }}
+          {%- elif v is number and v is not sameas true and v is not sameas false and not k.endswith("_id") and k != "id" %}{{ "{:,}".format(v) }}
           {%- else %}{{ v | string | truncate(90) }}{% endif -%}
         </td>{% endfor %}</tr>{% endfor %}
         </tbody>
@@ -26,6 +28,22 @@
     </div>
     {% if note %}<div class="card-footer small text-secondary">{{ note }}</div>{% endif %}
   </div>
+</div>
+{%- endmacro %}
+{% macro check_rows(rows) -%}
+<div class="table-responsive">
+  <table class="table table-sm table-vcenter card-table js-table check-table">
+    <thead><tr><th>Check</th><th class="text-end">Layer</th><th>Scope</th><th class="text-end">Expected</th>
+      <th class="text-end">Actual</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td><span class="dot {{ 'dot-phase_out' if r.result == 'FAIL' else '' }}"></span>{{ r.check }}</td>
+        <td class="text-end">{{ r.layer }}</td><td>{{ r.scope }}</td>
+        <td class="text-end">{{ r.expected if r.expected is not none else "–" }}</td><td class="text-end">{{ r.actual }}</td>
+        <td class="text-secondary">{{ r.note }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </div>
 {%- endmacro %}
 {{ ui.section("Accuracy") }}
@@ -39,33 +57,28 @@
   <div class="card-body text-secondary">No audit has run yet.</div>
   {% else %}
   <div class="card-body pb-0">
-    <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
-      <span class="text-secondary small">{{ audit.at | date("%d %b %Y %H:%M") }}</span>
-      <span class="badge bg-green-lt fs-5">{{ audit.passed }} passed</span>
-      <span class="badge bg-{{ 'red' if audit.failed else 'green' }}-lt fs-5">{{ audit.failed }} failed</span>
-      <span class="badge bg-blue-lt fs-5">{{ audit.info }} for information</span>
-      {% set names = {1: "Database vs ERP", 2: "Sources vs each other", 3: "Stock-flow continuity"} %}
-      {% for layer, c in audit.layers | dictsort %}
-        <span class="small text-secondary">Layer {{ layer }} · {{ names.get(layer, "") }}: {{ c.PASS }} ✓ {{ c.FAIL }} ✗ {{ c.INFO }} i</span>
-      {% endfor %}
+    <div class="stat-line mb-2">
+      <span><b>{{ "{:,}".format(audit.passed) }}</b> passed</span>
+      <span><b class="{{ 'text-red' if audit.failed else '' }}">{{ "{:,}".format(audit.failed) }}</b> failed</span>
+      <span><b>{{ "{:,}".format(audit.info) }}</b> for information</span>
+      <span class="ms-auto small">{{ audit.at | date("%d %b %Y %H:%M") }}</span>
+    </div>
+    {% set names = {1: "Database vs ERP", 2: "Sources vs each other", 3: "Stock-flow continuity"} %}
+    <div class="small text-secondary mb-3">
+      {% for layer, c in audit.layers | dictsort %}<span class="me-3">Layer {{ layer }} · {{ names.get(layer, "") }}: {{ c.PASS }} passed, {{ c.FAIL }} failed, {{ c.INFO }} info</span>{% endfor %}
     </div>
   </div>
-  <div class="table-responsive">
-    <table class="table table-sm table-vcenter card-table">
-      <thead><tr><th>Result</th><th>Layer</th><th>Check</th><th>Scope</th><th class="text-end">Expected</th>
-        <th class="text-end">Actual</th><th>Note</th></tr></thead>
-      <tbody>
-      {% for r in audit.issues %}
-        <tr><td><span class="badge bg-{{ 'red' if r.result == 'FAIL' else 'blue' }}-lt">{{ r.result }}</span></td>
-          <td>{{ r.layer }}</td><td>{{ r.check }}</td><td class="small">{{ r.scope }}</td>
-          <td class="text-end">{{ r.expected }}</td><td class="text-end">{{ r.actual }}</td>
-          <td class="small text-secondary">{{ r.note | truncate(220) }}</td></tr>
-      {% else %}<tr><td colspan="7" class="text-green">Every check passed.</td></tr>{% endfor %}
-      </tbody>
-    </table>
-  </div>
+  {% set failed = audit.issues | selectattr("result", "equalto", "FAIL") | list %}
+  {% set info = audit.issues | rejectattr("result", "equalto", "FAIL") | list %}
+  {% if failed %}{{ check_rows(failed) }}{% else %}<div class="card-body pt-0 text-green">Every check passed.</div>{% endif %}
   {% endif %}
 </div>
+{% if audit and info %}
+<details class="sw-fold mb-3">
+  <summary>For information <span class="text-secondary">{{ "{:,}".format(info | length) }} checks</span></summary>
+  {{ check_rows(info) }}
+</details>
+{% endif %}
 
 {{ ui.section("Bills to check") }}
 <div class="mb-3">{% if t_bills %}{{ ui.table_card("Unusual sale lines", t_bills, icon="ti-receipt-2",

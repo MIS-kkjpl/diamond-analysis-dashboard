@@ -96,6 +96,9 @@ def test_response_needs_sign_in_then_records_and_is_undone():
 
 @pytest.mark.parametrize("path", ["/inventory", "/inventory?branch=KJ2+%2F+Branch+Dharampeth&old_days=180",
                                   "/stock-movement", "/stock-movement?branch=KJ2+%2F+Branch+Dharampeth&product=D+RING&days=7",
+                                  "/availability", "/availability?show=available", "/forecast", "/forecast/D%20TOPS",
+                                  "/forecast/Diamond%20Half%20Set%20%2B%20Diamond%20Pendant%20Set", "/forecast/NOPE",
+                                  "/availability?branch=KJ2+%2F+Branch+Dharampeth&product=D+RING&show=no_sale",
                                   "/stock-categories", "/stock-categories?category=Stone&category=", "/stock-categories?category=Loose&branch=KJ2",
                                   "/sales", "/sales?start=2026-10-01&end=2026-10-31&group=Diamond+Jewellery",
                                   "/insights", "/insights?group=&group=D+Kundan+Jewellery", "/settings",
@@ -110,6 +113,19 @@ def test_analytics_and_settings_pages_render(path):
     r = client.get(path)
     assert r.status_code == 200, r.text[-800:]
     assert "Traceback" not in r.text and "NaT" not in r.text
+
+
+def test_forecast_settings_are_checked_before_saving():
+    good = {"ifc_min_pcs_year": "100", "ifc_horizon_months": "3", "ifc_mix_months": "12",
+            "ifc_mix_months_combined": "6", "ifc_min_cell_pcs": "3", "ifc_pick_tests": "24",
+            "ifc_combined": "Diamond Half Set + Diamond Pendant Set", "ifc_low_cover_months": "3",
+            "ifc_high_cover_months": "12"}
+    for change, error in [({"ifc_low_cover_months": "12"}, "Low cover must be below high cover"),
+                          ({"ifc_combined": "D TOPS"}, "two or more products"),
+                          ({"ifc_combined": "D TOPS + NO SUCH THING"}, "no product called NO SUCH THING"),
+                          ({"ifc_combined": "D TOPS + D RING, D RING + D BANGLE"}, "D RING is in two groups")]:
+        r = client.post("/settings/rules/Forecast", data={**good, **change})
+        assert error in r.text and "Saved:" not in r.text, r.text[-500:]
 
 
 def test_settings_save_rule_and_row_then_revert():
@@ -641,3 +657,24 @@ def test_markdown_schedule_must_fit_together():
         "overstock_days": "365", "understock_days": "60", "aged_days": "365", "max_offer_discount_pct": "15",
         "markdown_age_steps": "365, 730", "markdown_pct_steps": "5, 10"}, headers={"hx-request": "true"})
     assert "one more than there are age steps" in r.text
+
+
+# ── audit section ────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("path", ["/audit", "/audit?status=REVIEW", "/audit?status=FAIL&metric=Reorder+point",
+                                  "/audit?branch=KJ2+%2F+Branch+Dharampeth&product=RING", "/audit/history",
+                                  "/audit/history?a=1&b=1",
+                                  "/audit/product?branch=KJ2+%2F+Branch+Dharampeth&product=D+RING"])
+def test_audit_pages_render(path):
+    r = client.get(path)
+    assert r.status_code == 200, r.text[-800:]
+    assert "Traceback" not in r.text and "NaT" not in r.text
+
+
+def test_audit_run_needs_a_manager_and_sign_in():
+    r = anon.post("/audit/run", data={"branch": "", "product": ""}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/login")
+
+
+def test_stock_categories_lists_labels_not_in_business_studio():
+    page = client.get("/stock-categories").text
+    assert "Not in Business Studio" in page and "PUK0506" in page
