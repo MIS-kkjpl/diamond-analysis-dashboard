@@ -30,3 +30,14 @@ tools/
 
 # Database dumps
 *.dump
+
+# Excel files (business data) and reference material; keep only the BS renames list
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+~$*
+!docs/bs_manual_changes_2026-11-27.xlsx
+stock_2711/
+reference/
+references/
